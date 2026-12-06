@@ -303,7 +303,13 @@ function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="e
  </div></section>
  <section class="band"><div class="wrap"><div class="g3">${chainCard(w,thisFri,'This Friday')}${chainCard(w,nextFri,'Next Friday')}${same?'':chainCard(w,sevenD,'7 days out')}</div>
  ${same?'<p class="note">Today is Friday, so 7 days out is next Friday.</p>':s7?'':`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the 7-days-out chain is estimated from today's price and implied volatility for exactly 7 days.</p>`}
- <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>`}
+ <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>${earnings()}`}
+function earnings(){const{R}=book(),wk=mon(T0),win=[['This week',wk,'since Mon '+fD(wk)],['Last 2 weeks',addD(wk,-7),'since Mon '+fD(addD(wk,-7))],['This month',new Date(T0.getFullYear(),T0.getMonth(),1),T0.toLocaleDateString(undefined,{month:'long'})]];
+ const opts=S.trades.filter(t=>t.type==='CC'||t.type==='CSP');
+ const cards=win.map(([l,from,sub])=>{const f=ymd(from),rs=R.filter(r=>r.d>=f),real=rs.reduce((a,r)=>a+r.pnl,0),os=rs.filter(r=>r.kind!=='Stock'),good=os.filter(r=>r.good).length,prem=opts.filter(t=>t.date>=f).reduce((a,t)=>a+t.price*100*t.n,0);
+  return`<div class="kpi"><div class="l">${esc(l)} <small>(${esc(sub)})</small></div><div class="v ${real<0?'bad':''}">${esc(sgn(real))}</div><div class="s">realized profit · ${esc(money(prem))} premium sold · ${os.length?`${good} good, ${os.length-good} bad`:'no closed trades'}</div></div>`}).join('');
+ return`<section class="band" style="padding-top:0"><div class="wrap"><div class="row"><h2>My earnings</h2><a href="#reports" class="mut">Full reports</a></div><div class="kpis">${cards}</div>
+ <p class="note">From your Journal. Realized profit counts trades that expired, were closed or assigned in that period. Premium sold counts options you opened in that period, including ones still open.</p></div></section>`}
 
 function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
  const s0=snapNear(w.sym,addD(lastMon,-3),lastMon),s1=snapNear(w.sym,lastFri,addD(lastFri,2));
