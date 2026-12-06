@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wheelhouse options desk</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wheelhouse">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE: a trader's desk sheet, calm and exact; every number earns its place.
+   IDEA: the broker's option chain, re-printed for a premium seller: strikes in the spine, income on each side.
+   PICTURE: the two live chains (this Friday, one week out) are the picture, ITM cells shaded, ATM row in mint.
+   COLOUR and TYPE: black and white plus one mint field; green = good trade, red = bad trade. Space Grotesk 700 + Inter.
+   LAYOUT: symbol strip on top, tabs, then a mint parameter field and two chains side by side; stacks under 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0b0b0b,#f1f1f1);--mut:light-dark(#5e5e5e,#a3a3a3);
+--line:light-dark(#e4e4e4,#262626);--soft:light-dark(#f5f5f4,#141414);
+--mint:light-dark(#b8f5d0,#123224);--mintink:light-dark(#0b0b0b,#b8f5d0);
+--good:light-dark(#0a7a43,#7fe3ab);--goodbg:light-dark(#e3f9ec,#10291c);
+--bad:light-dark(#c4262e,#ff7a7a);--badbg:light-dark(#fde8e8,#2f1414);--itm:light-dark(#f3f0e6,#1d1b14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.brand{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:21px;margin:0;font-weight:700}
+h3{font-size:16px;margin:0 0 8px}
+small,.mut{color:var(--mut)}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.top{border-bottom:1px solid var(--line);background:var(--bg);padding-top:env(safe-area-inset-top)}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:900px){.top{position:sticky;top:0;z-index:5}}
+.bar{display:flex;align-items:center;gap:20px;padding:10px max(4vw,16px);max-width:1240px;margin:0 auto}
+.brand{font-weight:700;font-size:20px;white-space:nowrap}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:10px 14px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;min-height:44px}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav a:hover:not([aria-current]){background:var(--soft)}
+.sync{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);max-width:1240px;margin:0 auto}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.chip button{border:0;background:none;color:inherit;font:inherit;padding:8px 6px 8px 14px;min-height:40px;cursor:pointer}
+.chip button.x{padding:8px 12px 8px 4px;color:var(--mut)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on button.x{color:inherit;opacity:.7}
+.chip b{font-family:"Space Grotesk";margin-right:6px}
+form.add{display:flex;gap:6px;flex-wrap:wrap}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--good);outline-offset:2px}
+form.add input{width:auto;flex:1 1 90px;max-width:130px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 16px;min-height:44px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sm{min-height:36px;padding:5px 10px;font-size:14px}
+.field{background:var(--mint);color:var(--mintink)}
+.field .mut,.field small{color:inherit;opacity:.72}
+.params{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+label{display:block;font-size:13px;font-weight:500}
+label input,label select,label textarea{margin-top:4px}
+.field input{background:light-dark(#ffffffcc,#0a0a0a);border-color:transparent}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:18px}
+.field .kpis{background:light-dark(#0b0b0b22,#b8f5d033);border-color:transparent}
+.kpi{background:var(--bg);padding:14px 16px}
+.field .kpi{background:light-dark(#ffffff,#0d2419)}
+.kpi .l{font-size:13px;color:var(--mut)}.field .kpi .l{color:var(--mut)}
+.kpi .v{font-family:"Space Grotesk";font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.15;white-space:nowrap;color:var(--ink)}
+.kpi .s{font-size:13px;color:var(--mut)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;font-weight:500;color:var(--mut)}
+td.l,th.l{text-align:left}
+.chain td,.chain th{padding:5px 4px;text-align:center}
+.chain th.k,.chain td.k{background:var(--soft);font-family:"Space Grotesk";font-weight:700}
+.chain td.k small{display:block;font-family:Inter;font-weight:400;font-size:12px}
+.chain tr.atm td{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.chain tr.atm td.k{background:var(--mint);color:var(--mintink)}
+.chain td.itm{background:var(--itm)}
+.chain input{width:100%;max-width:92px;text-align:center;padding:6px 4px;min-height:40px}
+input.set{border-color:var(--good);font-weight:600}
+.inc{font:inherit;font-weight:600;background:none;border:1px dashed transparent;color:var(--ink);border-radius:8px;padding:4px 6px;min-height:44px;cursor:pointer;white-space:nowrap}
+.inc:hover{border-color:var(--line);background:var(--soft)}
+.inc small{display:block;font-weight:400;font-size:12px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.tag.good{background:var(--goodbg)}.tag.bad{background:var(--badbg)}.tag.n{background:var(--soft);color:var(--mut)}
+.note{font-size:14px;color:var(--mut);max-width:80ch}
+.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.verdict .big{font-family:"Space Grotesk";font-size:clamp(34px,6vw,52px);font-weight:700;line-height:1}
+.empty{padding:28px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{fill:var(--mut);font:12px Inter,sans-serif}
+.hb{display:grid;grid-template-columns:72px minmax(0,1fr) 92px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.hb .t{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}
+.hb .t i{display:block;height:100%;background:var(--good);border-radius:4px}
+.hb .t i.neg{background:var(--bad)}
+.hb b{font-family:"Space Grotesk"}.hb span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{font:inherit;border:0;background:none;color:var(--ink);padding:6px 14px;border-radius:7px;min-height:38px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.jform{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.jform .w2{grid-column:span 2}.jform .w6{grid-column:1/-1}
+.jform.stock .opt{display:none}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;margin-bottom:12px}
+.sec{margin-top:28px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+footer{border-top:1px solid var(--line);margin-top:24px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:13px}
+@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}.jform{grid-template-columns:repeat(2,minmax(0,1fr))}.jform .w2{grid-column:span 2}.sync{display:none}}
+@media(max-width:600px){.params{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict{grid-template-columns:minmax(0,1fr)}.bar{flex-wrap:wrap;gap:6px}
+ .card{padding:10px}.chain td,.chain th{padding:4px 2px}.chain th{white-space:normal;font-size:11px}.chain input{max-width:62px;font-size:16px;padding:6px 2px}.inc{padding:4px 2px;font-size:14px}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+.live{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:0 max(4vw,16px) 12px;max-width:1240px;margin:0 auto;font-size:14px}
+.live .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}.live span:not(.dot){flex:1 1 220px}.live .dot.on{background:var(--good)}.live .dot.err{background:var(--bad)}
+input.lv::placeholder{color:var(--ink);opacity:1;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.chain tbody tr{transition:background .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+ <div class="bar"><span class="brand">Wheelhouse</span>
+  <nav id="tabs" aria-label="Sections">
+   <a href="#chains">Chains</a><a href="#backcheck">Back-check</a><a href="#research">Research</a><a href="#journal">Journal</a><a href="#portfolio">Portfolio</a><a href="#reports">Reports</a>
+  </nav><span class="sync" id="sync">Saved on this device</span></div>
+</header>
+<div class="strip" id="strip"></div>
+<div class="live" id="live" aria-live="polite"></div>
+<main id="view"><p class="band">Loading your desk…</p></main>
+<footer class="band"><div class="wrap">
+ <p class="note">Prices and option chains are delayed about 15 minutes (Cboe delayed quotes; daily history from Yahoo Finance). Your trades and settings are saved on this device: use Back up below to move them. Premiums shown are the bid, or the last trade when no bid is posted (nights and weekends). Without live data, premiums are Black-Scholes estimates. Type your broker's real bid into any premium box to override. Not financial advice.</p>
+ <div id="ghbox"></div>
+ <details><summary>Back up or move your data</summary>
+  <p class="note">Copy your data to keep a backup, or paste a backup below and press Import.</p>
+  <div class="row" style="justify-content:flex-start"><button class="btn ghost" data-act="copy">Copy data</button><button class="btn ghost" data-act="import">Import pasted data</button><span id="bmsg" class="mut"></span></div>
+  <textarea id="bk" aria-label="Backup data" style="margin-top:10px"></textarea>
+ </details>
+</div></footer>
+<script>
+{
+const KEY='wheelhouse.v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fri=d=>addD(d,(5-d.getDay()+7)%7);
+const mon=d=>addD(d,-((d.getDay()+6)%7));
+const T0=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())})();
+const ddiff=(a,b)=>Math.round((b-a)/864e5);
+const fD=d=>(typeof d==='string'?pd(d):d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const money=(v,dp=0)=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const sgn=v=>(v>0?'+':'')+money(v);
+const pct=(v,dp=2)=>(v*100).toFixed(dp)+'%';
+const thisFri=fri(T0),nextFri=fri(addD(T0,7)),lastFri=addD(thisFri,-7),lastMon=addD(lastFri,-4);
+const R_=0.04;
+function N(x){const t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
+function bs(c,S,K,T,v){if(!(S>0)||!(K>0))return 0;if(T<=0||v<=0)return Math.max(0,c==='C'?S-K:K-S);const q=v*Math.sqrt(T),d1=(Math.log(S/K)+(R_+v*v/2)*T)/q,d2=d1-q;return Math.max(0.01,c==='C'?S*N(d1)-K*Math.exp(-R_*T)*N(d2):K*Math.exp(-R_*T)*N(-d2)-S*N(-d1))}
+const stepFor=S=>S<25?0.5:S<100?1:S<500?2.5:5;
+const strikes=(S,st)=>{const a=Math.round(S/st)*st;return[-2,-1,0,1,2].map(i=>+(a+i*st).toFixed(2))};
+const rid=()=>Math.random().toString(36).slice(2,10);
+const sy=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9.\-]/g,'').slice(0,10);
+const num=v=>Number.isFinite(+v)?+v:0;
+const dt=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+const TYPES={CC:'Sell call (covered)',CSP:'Sell put (cash-secured)',BUY:'Buy shares',SELL:'Sell shares'};
+const STS=['Open','Expired','Closed','Assigned'];
+const SCAN0=['F','SOFI','PLTR','AMD','INTC','NIO','AAL','BAC','T','PFE','SNAP','RIVN','HOOD','MARA','RIOT','CCL','UBER','NVDA','TSLA','AAPL','AMZN','META','MSFT','GOOG','GOOGL','KO','WBD','LCID','CSCO','DIS'];
+
+function seed(){const L=n=>ymd(addD(lastFri,n)),t=ymd(T0),f=ymd(thisFri);
+ const o=(id,date,sym,type,strike,exp,price,status,x={})=>({id,sample:1,date,sym,type,strike,exp,n:1,price,fees:1.3,status,...x});
+ return{v:1,ts:0,cur:'GOOG',rep:'w',xp:'next',draft:null,scanList:SCAN0,scan:null,maxPx:0,
+ watch:[{sym:'GOOG',price:299.5,iv:30,step:2.5,n:1,asof:'2026-12-02'},{sym:'GOOGL',price:298,iv:30,step:2.5,n:1,asof:'2026-12-02'}],
+ ov:{},snaps:{},bc:{},
+ trades:[{id:'s0',sample:1,date:L(-46),sym:'GOOGL',type:'BUY',n:100,price:288,fees:0,status:'Open',notes:'Shares for covered calls'},
+  o('s1',L(-46),'GOOG','CSP',285,L(-42),2.7,'Expired'),o('s2',L(-39),'GOOG','CSP',290,L(-35),3.0,'Expired'),
+  o('s3',L(-25),'GOOG','CSP',290,L(-21),3.1,'Expired'),o('s4',L(-18),'GOOGL','CC',305,L(-14),2.4,'Expired'),
+  o('s5',L(-4),'GOOG','CSP',300,L(0),3.6,'Assigned'),o('s6',L(-4),'GOOGL','CC',300,L(0),2.2,'Closed',{close:0.6,cdate:L(-1)}),
+  o('s7',t,'GOOG','CC',305,f,2.8,'Open'),o('s8',t,'GOOGL','CC',302.5,f,2.9,'Open')]}}
+
+function norm(o){o=o||{};const ar=v=>Array.isArray(v)?v:[];
+ const snaps={},bc={};
+ for(const[k,v]of Object.entries(o.snaps||{}))if(sy(k))snaps[sy(k)]=ar(v).map(s=>({d:dt(s.d),p:num(s.p),iv:num(s.iv)})).filter(s=>s.d&&s.p>0).slice(-120);
+ for(const[k,v]of Object.entries(o.bc||{}))if(sy(k)&&v)bc[sy(k)]={p0:num(v.p0)||'',p1:num(v.p1)||'',iv:num(v.iv)||''};
+ return{v:1,ts:num(o.ts),cur:sy(o.cur),rep:o.rep==='m'?'m':'w',xp:o.xp==='this'?'this':'next',draft:null,maxPx:num(o.maxPx),
+  scanList:Array.isArray(o.scanList)?o.scanList.map(sy).filter(Boolean).slice(0,60):SCAN0,
+  scan:o.scan&&Array.isArray(o.scan.rows)?{at:num(o.scan.at),rows:o.scan.rows.slice(0,60).map(r=>({sym:sy(r.sym),price:num(r.price),x:Object.fromEntries(Object.entries(r.x||{}).filter(([k])=>dt(k)).map(([k,v])=>[k,{K:num(v?.K),c:num(v?.c),p:num(v?.p),exp:dt(v?.exp)}]))})).filter(r=>r.sym)}:null,
+  watch:ar(o.watch).map(w=>({sym:sy(w.sym),price:num(w.price),iv:num(w.iv)||30,step:num(w.step)||stepFor(num(w.price)),n:Math.max(1,Math.round(num(w.n))||1),asof:dt(w.asof)})).filter(w=>w.sym),
+  ov:Object.fromEntries(Object.entries(o.ov||{}).filter(([k,v])=>/^[A-Z0-9.\-]+\|\d{4}-\d{2}-\d{2}\|[CP]\|[\d.]+$/.test(k)&&num(v)>0).map(([k,v])=>[k,+v])),
+  snaps,bc,
+  trades:ar(o.trades).map(t=>({id:String(t.id||rid()).replace(/[^\w-]/g,'').slice(0,24)||rid(),sample:t.sample?1:0,date:dt(t.date),sym:sy(t.sym),type:TYPES[t.type]?t.type:'CC',strike:num(t.strike),exp:dt(t.exp),n:num(t.n),price:num(t.price),fees:num(t.fees),status:STS.includes(t.status)?t.status:'Open',close:num(t.close),cdate:dt(t.cdate),notes:String(t.notes||'').slice(0,300)})).filter(t=>t.sym&&t.date)}}
+
+let S;try{const raw=localStorage.getItem(KEY);S=raw?norm(JSON.parse(raw)):seed()}catch(e){S=seed()}
+if(!S.watch.length)S.watch=seed().watch;
+const W=()=>S.watch.find(w=>w.sym===S.cur)||S.watch[0];
+
+/* ---------- saving ---------- */
+let db=null,uid=null,busy=false,again=false,dbT;
+const setSync=t=>{$('#sync').textContent=t};
+async function push(){if(!db)return;if(busy){again=true;return}busy=true;
+ try{await db.doc(`data/users/${uid}/wheel`).set({json:JSON.stringify(S),ts:S.ts});setSync('Saved to your Claude account')}catch(e){setSync('Saved on this device only')}
+ busy=false;if(again){again=false;push()}}
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(dbT);dbT=setTimeout(push,800)}
+(async()=>{try{if(typeof window.claude?.use!=='function')return;
+ const[u,d]=await Promise.all([claude.use('user'),claude.use('db')]);if(!u||!d)return;
+ const id=await u.id();if(!id)return;uid=String(id);db=d;
+ const tm=setTimeout(()=>setSync('Account sync is slow, saved on this device'),10000);
+ const sn=await db.doc(`data/users/${uid}/wheel`).get();clearTimeout(tm);
+ if(sn.exists){const b=sn.data();if(num(b.ts)>num(S.ts)){S=norm(JSON.parse(b.json));S.ts=num(b.ts);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}else if(S.ts)push()}
+ else if(S.ts)push();
+ setSync('Saved to your Claude account')}catch(e){setSync('Saved on this device')}})();
+
+/* ---------- pricing helpers ---------- */
+const okey=(sym,exp,c,K)=>`${sym}|${ymd(exp)}|${c}|${K}`;
+let L={};try{L=JSON.parse(localStorage.getItem(KEY+'.live'))||{}}catch(e){}
+const saveL=()=>{try{localStorage.setItem(KEY+'.live',JSON.stringify(L))}catch(e){}};
+const bidOf=x=>x?(num(x.b)>0?num(x.b):num(x.l)):0;
+const chOf=(sym,exp)=>L[sym]?.ch?.[ymd(exp)];
+function prem(w,exp,c,K,S0=w.price,from=T0,iv=w.iv){const ov=S.ov[okey(w.sym,exp,c,K)];if(ov!=null)return{p:ov,real:true,src:'you'};
+ if(from===T0){const v=bidOf(chOf(w.sym,exp)?.[c]?.[K]);if(v>0)return{p:v,real:true,src:'live'}}
+ const T=Math.max(ddiff(from,exp)+0.3,0.3)/365;return{p:bs(c,S0,K,T,iv/100),real:false,src:'est'}}
+function kset(w,exp){const ch=chOf(w.sym,exp);if(ch&&w.price>0){const ks=Object.keys(ch.C||{}).map(Number).filter(k=>k>0).sort((a,b)=>a-b);if(ks.length>=5){let i=0,bd=1e18;ks.forEach((k,j)=>{const d=Math.abs(k-w.price);if(d<bd){bd=d;i=j}});i=Math.min(Math.max(i,2),ks.length-3);return ks.slice(i-2,i+3)}}return strikes(w.price,w.step)}
+function snapNear(sym,lo,hi){const a=(S.snaps[sym]||[]).filter(s=>s.d>=ymd(lo)&&s.d<=ymd(hi));return a[a.length-1]}
+
+/* ---------- book: holdings + realized results ---------- */
+function book(){const ev=[];
+ for(const t of S.trades){if(t.type==='BUY'||t.type==='SELL')ev.push({d:t.date,t,k:'s'});else{ev.push({d:t.date,t,k:'o'});if(t.status!=='Open')ev.push({d:t.cdate||t.exp||t.date,t,k:'c'})}}
+ ev.sort((a,b)=>a.d.localeCompare(b.d)||(a.k==='c')-(b.k==='c'));
+ const H={},R=[],per={};const h=s=>H[s]||(H[s]={sh:0,cost:0,prem:0,real:0});
+ const sellSh=(x,q,px,d,t)=>{const avg=x.sh?x.cost/x.sh:px,p=(px-avg)*q;x.cost-=avg*Math.min(q,x.sh);x.sh-=q;if(x.sh<=0){x.sh=0;x.cost=0}return p};
+ for(const e of ev){const t=e.t,x=h(t.sym),n=t.n,f=t.fees;
+  if(e.k==='s'){if(t.type==='BUY'){x.sh+=n;x.cost+=t.price*n+f}else{const p=sellSh(x,n,t.price)-f;R.push({d:t.date,sym:t.sym,kind:'Stock',pnl:p,prem:0,t});x.real+=p;per[t.id]=(per[t.id]||0)+p}}
+  else if(e.k==='o')x.prem+=t.price*100*n;
+  else{const c=t.status==='Closed'?t.close:0,p=(t.price-c)*100*n-f;
+   R.push({d:e.d,sym:t.sym,kind:t.type,pnl:p,prem:t.price*100*n,good:t.status==='Expired'||(t.status==='Closed'&&p>0),t});x.real+=p;per[t.id]=(per[t.id]||0)+p;
+   if(t.status==='Assigned'){const q=100*n;if(t.type==='CSP'){x.sh+=q;x.cost+=t.strike*q}else{const sp=sellSh(x,q,t.strike);R.push({d:e.d,sym:t.sym,kind:'Stock',pnl:sp,prem:0,t});x.real+=sp;per[t.id]+=sp}}}}
+ return{H,R,per}}
+
+/* ---------- charts ---------- */
+const ro=new ResizeObserver(es=>{for(const e of es)e.target._draw&&e.target._draw()});
+function fig(el,fn){if(!el)return;el._draw=()=>fn(el.querySelector('svg'),el.clientWidth,el.clientHeight);ro.observe(el);el._draw()}
+const cmp=v=>{const a=Math.abs(v);return(v<0?'−':'')+'$'+(a>=1e3?(a/1e3).toFixed(a>=1e4?0:1)+'k':a.toFixed(0))};
+function bars(svg,Wd,Hd,data){if(!Wd||!data.length){svg.innerHTML='';return}
+ const pl=48,pr=6,pt=12,pb=26,mx=Math.max(0,...data.map(d=>d.v)),mn=Math.min(0,...data.map(d=>d.v)),rg=(mx-mn)||1;
+ const y=v=>pt+(mx-v)/rg*(Hd-pt-pb),bw=(Wd-pl-pr)/data.length,every=Math.ceil(56/bw);
+ let s=`<line x1="${pl}" x2="${Wd-pr}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".35"/>`;
+ for(const v of[mx,mn])if(v)s+=`<text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${esc(cmp(v))}</text>`;
+ s+=`<text x="${pl-6}" y="${y(0)+4}" text-anchor="end">$0</text>`;
+ data.forEach((d,i)=>{const x=pl+i*bw+bw*.18,w=Math.max(2,bw*.64),y1=y(Math.max(0,d.v)),h=Math.max(1,Math.abs(y(d.v)-y(0)));
+  s+=`<rect x="${x}" y="${y1}" width="${w}" height="${h}" rx="3" style="fill:var(${d.v<0?'--bad':'--good'})"><title>${esc(d.label)}: ${esc(money(d.v))}</title></rect>`;
+  if(i%every===0)s+=`<text x="${x+w/2}" y="${Hd-8}" text-anchor="middle">${esc(Wd<520?d.short:d.label)}</text>`});
+ svg.innerHTML=s}
+function line(svg,Wd,Hd,pts){if(!Wd||pts.length<2){svg.innerHTML=pts.length?'':'';return}
+ const pl=48,pr=10,pt=14,pb=26,xs=pts.map(p=>pd(p.d).getTime()),x0=Math.min(...xs),x1=Math.max(...xs)||x0+1,vs=pts.map(p=>p.v),mx=Math.max(0,...vs),mn=Math.min(0,...vs),rg=(mx-mn)||1;
+ const X=t=>pl+(t-x0)/((x1-x0)||1)*(Wd-pl-pr),Y=v=>pt+(mx-v)/rg*(Hd-pt-pb);
+ const path=pts.map((p,i)=>`${i?'L':'M'}${X(xs[i]).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
+ const last=pts[pts.length-1];
+ svg.innerHTML=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" opacity=".3"/>
+ <path d="${path}L${X(x1)},${Y(0)}L${X(x0)},${Y(0)}Z" style="fill:var(--good);opacity:.12"/>
+ <path d="${path}" fill="none" style="stroke:var(--good)" stroke-width="2.5" stroke-linejoin="round"/>
+ <circle cx="${X(x1)}" cy="${Y(last.v)}" r="4.5" style="fill:var(--good)"/>
+ <text x="${pl-6}" y="${Y(mx)+4}" text-anchor="end">${esc(cmp(mx))}</text><text x="${pl-6}" y="${Y(0)+4}" text-anchor="end">$0</text>
+ <text x="${pl}" y="${Hd-8}">${esc(fD(pts[0].d))}</text><text x="${Wd-pr}" y="${Hd-8}" text-anchor="end">${esc(fD(last.d))}</text>`}
+const hbars=(rows)=>{const m=Math.max(1,...rows.map(r=>Math.abs(r.v)));return rows.map(r=>`<div class="hb"><b>${esc(r.k)}</b><div class="t"><i class="${r.v<0?'neg':''}" style="width:${(Math.abs(r.v)/m*100).toFixed(1)}%"></i></div><span class="${r.v<0?'bad':''}">${esc(r.lab??money(r.v))}</span></div>`).join('')};
+
+/* ---------- views ---------- */
+const kpi=(l,v,s='',cls='')=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v ${cls}">${esc(v)}</div>${s?`<div class="s">${esc(s)}</div>`:''}</div>`;
+
+function chainCard(w,exp,title){const ks=kset(w,exp),n=w.n,ch=chOf(w.sym,exp),rx=ch?.exp?pd(ch.exp):exp,dd=ddiff(T0,rx);
+ const rows=ks.slice().reverse().map(K=>{const c=prem(w,exp,'C',K),p=prem(w,exp,'P',K),atm=K===ks[2];
+  const cell=(c2,o,typ)=>`<button class="inc" data-sell="${typ}|${K}|${ymd(exp)}|${o.p.toFixed(2)}" title="Log this trade in the journal">${money(o.p*100*n)}<small>${pct(o.p/(c2==='C'?w.price:K))}</small></button>`;
+  const inp=(c2,o)=>`<input class="${o.src==='you'?'set':o.src==='live'?'lv':''}" type="number" step="0.01" min="0" inputmode="decimal" data-ov="${okey(w.sym,exp,c2,K)}" placeholder="${o.p.toFixed(2)}" value="${o.src==='you'?o.p:''}" aria-label="${c2==='C'?'Call':'Put'} ${K} bid">`;
+  return`<tr class="${atm?'atm':''}"><td class="${K<w.price?'itm':''}">${inp('C',c)}</td><td class="${K<w.price?'itm':''}">${cell('C',c,'CC')}</td><td class="k">${K}<small>${atm?'at the money':(K>w.price?'+':'')+((K/w.price-1)*100).toFixed(1)+'%'}</small></td><td class="${K>w.price?'itm':''}">${cell('P',p,'CSP')}</td><td class="${K>w.price?'itm':''}">${inp('P',p)}</td></tr>`}).join('');
+ return`<div class="card"><div class="ch"><h2>${esc(title)}: ${esc(rx.toLocaleDateString(undefined,{weekday:'short'}))} ${esc(fD(rx))}</h2><span class="mut">${dd} day${dd===1?'':'s'} · ${n} contract${n>1?'s':''} · ${ch?'<span class="good">live bids</span>':'estimates'}</span></div>
+ <div class="scroll"><table class="chain"><thead><tr><th>Call bid</th><th>Call income</th><th class="k">Strike</th><th>Put income</th><th>Put bid</th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
+
+function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="empty">Add a stock symbol above to start.</div></div>`;
+ if(!(w.price>0))return`<section class="band field"><div class="wrap"><h1>${esc(w.sym)}</h1><p>${liveState==='on'||liveState==='busy'?'Fetching price and option chain…':'Waiting for a price. Type it here if live prices are off:'}</p><div class="params"><label>Stock price<input data-w="price" type="number" step="0.01" min="0" inputmode="decimal"></label></div></div></section>`;
+ const k=(exp,c)=>{const K=kset(w,exp)[2],o=prem(w,exp,c,K),base=c==='C'?w.price:K,dd=Math.max(1,ddiff(T0,exp));return[money(o.p*100*w.n),`${K} strike · ${pct(o.p/base)} · ${pct(o.p/base*365/dd,0)} a year${o.real?'':' · est.'}`]};
+ const a=k(thisFri,'C'),b=k(thisFri,'P'),c=k(nextFri,'C'),d=k(nextFri,'P');
+ return`<section class="band field"><div class="wrap">
+ <div class="row"><h1>${esc(w.sym)} <span class="num">${money(w.price,2)}</span></h1><span class="mut">${L[w.sym]?.at?'Live price, updated '+esc(new Date(L[w.sym].at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})):'Price as of '+(w.asof?esc(fD(w.asof)):'—')+'. Update it before you trade.'}</span></div>
+ <div class="params">
+  <label>Stock price<input data-w="price" type="number" step="0.01" min="0" inputmode="decimal" value="${w.price}"></label>
+  <label>Implied volatility %<input data-w="iv" type="number" step="0.5" min="1" inputmode="decimal" value="${w.iv}"></label>
+  <label>Strike step $<input data-w="step" type="number" step="0.5" min="0.5" inputmode="decimal" value="${w.step}"></label>
+  <label>Contracts to sell<input data-w="n" type="number" step="1" min="1" inputmode="numeric" value="${w.n}"></label>
+ </div>
+ <div class="kpis">${kpi('This week, ATM call',a[0],a[1])}${kpi('This week, ATM put',b[0],b[1])}${kpi('1 week out, ATM call',c[0],c[1])}${kpi('1 week out, ATM put',d[0],d[1])}</div>
+ </div></section>
+ <section class="band"><div class="wrap"><div class="g2">${chainCard(w,thisFri,'This week')}${chainCard(w,nextFri,'1 week out')}</div>
+ <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>`}
+
+function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
+ const s0=snapNear(w.sym,addD(lastMon,-3),lastMon),s1=snapNear(w.sym,lastFri,addD(lastFri,2));
+ const hs=(L[w.sym]?.hist||[]).filter(h=>h.d>=ymd(lastMon)&&h.d<=ymd(lastFri)),h0=hs[0],h1=hs[hs.length-1];
+ const p0=num(b.p0)||h0?.o||s0?.p||0,p1=num(b.p1)||h1?.c||s1?.p||0,iv=num(b.iv)||s0?.iv||w.iv,n=w.n;
+ const head=`<section class="band field"><div class="wrap"><h1>Last week's back-check: ${esc(w.sym)}</h1>
+ <p class="mut" style="margin:6px 0 0">Options sold Mon ${esc(fD(lastMon))}, expiring Fri ${esc(fD(lastFri))}. A contract that ended in the money is a bad trade; out of the money is a good trade.</p>
+ <div class="params"><label>Price when sold (Mon)<input data-bc="p0" type="number" step="0.01" inputmode="decimal" value="${p0||''}" placeholder="e.g. 297.50"></label>
+ <label>Close on Fri ${esc(fD(lastFri))}<input data-bc="p1" type="number" step="0.01" inputmode="decimal" value="${p1||''}" placeholder="e.g. 301.20"></label>
+ <label>Implied volatility % then<input data-bc="iv" type="number" step="0.5" inputmode="decimal" value="${iv}"></label>
+ <label>Contracts<input data-w="n" type="number" step="1" min="1" value="${n}"></label></div>`;
+ if(!(p0>0&&p1>0))return head+`</div></section><section class="band"><div class="wrap"><div class="empty">Enter last Monday's price and Friday's close above to grade the 2 strikes above, 2 below and the at-the-money strike. With live prices on, Wheelhouse fills these in from last week's daily prices.</div></div></section>`;
+ const ks=strikes(p0,w.step),cnt={C:0,P:0},atm={},tot={C:0,P:0};
+ const tbl=c=>ks.slice().reverse().map(K=>{const o=prem(w,lastFri,c,K,p0,lastMon,iv),itm=c==='C'?p1>K:p1<K,intr=Math.max(0,c==='C'?p1-K:K-p1),pl=(o.p-intr)*100*n,isA=K===ks[2];
+  if(isA)atm[c]=itm;else if(itm)cnt[c]++;tot[c]+=pl;
+  return`<tr class="${isA?'atm':''}"><td class="k">${K}<small>${isA?'at the money':(K>p0?'+':'')+((K/p0-1)*100).toFixed(1)+'%'}</small></td><td><input class="${o.real?'set':''}" type="number" step="0.01" inputmode="decimal" data-ov="${okey(w.sym,lastFri,c,K)}" placeholder="${o.p.toFixed(2)}" value="${o.real?o.p:''}" aria-label="Premium ${K}"></td><td>${itm?'In the money':'Out of the money'}</td><td><span class="tag ${itm?'bad':'good'}">${itm?'Bad':'Good'}</span></td><td class="${pl<0?'bad':'good'}">${sgn(pl)}</td></tr>`}).join('');
+ const tC=tbl('C'),tP=tbl('P');
+ const T=(t,body)=>`<div class="card"><div class="ch"><h2>${t}</h2><span class="mut">Fri close ${money(p1,2)}</span></div><div class="scroll"><table class="chain"><thead><tr><th class="k">Strike</th><th>Sold at</th><th>At expiry</th><th>Trade</th><th>P&amp;L</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+ const all=S.watch.filter(x=>x.sym!==w.sym&&S.bc[x.sym]?.p0&&S.bc[x.sym]?.p1).map(x=>{const q=S.bc[x.sym],k2=strikes(q.p0,x.step);const c=k2.filter((K,i)=>i!==2&&q.p1>K).length,p=k2.filter((K,i)=>i!==2&&q.p1<K).length;return`<tr><td class="l"><b>${esc(x.sym)}</b></td><td>${money(q.p0,2)} → ${money(q.p1,2)}</td><td class="${c?'bad':'good'}">${c} of 4</td><td class="${p?'bad':'good'}">${p} of 4</td></tr>`}).join('');
+ return head+`<div class="verdict">
+ <div><div class="big">${cnt.C} of 4</div>calls ended in the money (bad)<br><small>ATM call: ${atm.C?'bad':'good'} · total ${sgn(tot.C)}</small></div>
+ <div><div class="big">${cnt.P} of 4</div>puts ended in the money (bad)<br><small>ATM put: ${atm.P?'bad':'good'} · total ${sgn(tot.P)}</small></div>
+ <div><div class="big">${((p1/p0-1)*100).toFixed(1)}%</div>stock move Mon to Fri<br><small>${money(p0,2)} → ${money(p1,2)}</small></div></div></div></section>
+ <section class="band"><div class="wrap"><div class="g2">${T('Calls',tC)}${T('Puts',tP)}</div>
+ <p class="note">${h0&&!b.p0?'Prices are last week\'s first open and last close from Yahoo Finance. ':''}"Sold at" is estimated from Monday's price and today's implied volatility (expired chains can't be downloaded), unless you type the real premium you saw. P&amp;L = premium kept minus what you'd owe at expiry, for ${n} contract${n>1?'s':''}. The 4 = two strikes above and two below; the ATM strike is graded separately.</p>
+ ${all?`<h3 class="sec">Other symbols last week</h3><table class="stack"><thead><tr><th class="l">Symbol</th><th>Mon → Fri</th><th>Bad calls</th><th>Bad puts</th></tr></thead><tbody>${all}</tbody></table>`:''}</div></section>`}
+
+function vResearch(){const exp=S.xp==='this'?thisFri:nextFri,ek=ymd(exp),dd=Math.max(1,ddiff(T0,exp));
+ const rows=[],seen=new Set();
+ for(const w of S.watch){if(!(w.price>0))continue;const K=kset(w,exp)[2],c=prem(w,exp,'C',K),p=prem(w,exp,'P',K);rows.push({sym:w.sym,price:w.price,K,c:c.p,p:p.p,src:c.src,mine:1});seen.add(w.sym)}
+ for(const r of S.scan?.rows||[]){if(seen.has(r.sym))continue;const x=r.x[ek];if(!x||!(r.price>0)||!(x.c>0)||!(x.K>0))continue;rows.push({sym:r.sym,price:r.price,K:x.K,c:x.c,p:x.p,src:'live',mine:0})}
+ const mp=num(S.maxPx),list=rows.filter(r=>!mp||r.price<=mp).map(r=>({...r,cy:r.c/r.price,py:r.p>0?r.p/r.K:0})).sort((a,b)=>b.cy-a.cy);
+ const m=Math.max(0.0001,...list.map(r=>r.cy)),best=list[0];
+ const scanAge=S.scan?.at?new Date(S.scan.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
+ return`<section class="band field"><div class="wrap"><div class="row"><h1>Best premium for the money</h1>
+ <div class="seg" role="group" aria-label="Expiry"><button data-xp="this" class="${S.xp==='this'?'on':''}">This week</button><button data-xp="next" class="${S.xp==='next'?'on':''}">1 week out</button></div></div>
+ <p class="mut" style="margin:6px 0 0">At-the-money premium ÷ stock price, for options expiring around ${esc(fD(exp))}. A $30 stock paying $1.20 (4.0%) beats a $40 stock paying $1.00 (2.5%).</p>
+ ${best?`<div class="kpis">${kpi('Top call yield',best.sym,`${pct(best.cy)} · ${money(best.c,2)} on ${money(best.price,2)}`)}${kpi('Capital for 1 covered call',money(best.price*100),best.sym+' × 100 shares')}${kpi('Annualized at that rate',pct(best.cy*365/dd,0),'if repeated every week')}</div>`:''}
+ <div class="row" style="justify-content:flex-start;margin-top:16px;align-items:flex-end">
+  <label style="width:170px">Max stock price $<input data-mp type="number" step="1" min="0" inputmode="decimal" value="${mp||''}" placeholder="any"></label>
+  <button class="btn" data-act="scan" ${D?'':'disabled'}>Scan ${S.scanList.length} stocks</button>
+  <span class="mut">${scanAge?'Last scan '+esc(scanAge):'Not scanned yet'}${D?'':' · needs live prices'}</span></div>
+ </div></section>
+ <section class="band"><div class="wrap">${list.length?`<div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">Symbol</th><th>Price</th><th>ATM strike</th><th>Call bid</th><th class="l" style="min-width:160px">Call yield</th><th>Put bid</th><th>Put yield</th><th>Capital / contract</th><th>Source</th></tr></thead><tbody>
+ ${list.map((r,i)=>`<tr><td class="l">${i+1}</td><td class="l"><b>${esc(r.sym)}</b> ${r.mine?'<span class="tag n">watching</span>':`<button class="btn sm ghost" data-watch="${esc(r.sym)}">Watch</button>`}</td><td>${money(r.price,2)}</td><td>${r.K}</td><td>${money(r.c,2)}</td><td class="l"><div class="hb" style="grid-template-columns:minmax(60px,1fr) 56px;border:0;padding:0"><div class="t"><i style="width:${(r.cy/m*100).toFixed(1)}%"></i></div><span>${pct(r.cy)}</span></div></td><td>${r.p>0?money(r.p,2):'—'}</td><td>${r.py?pct(r.py):'—'}</td><td>${money(r.price*100)}</td><td>${r.src==='est'?'<span class="tag n">Estimate</span>':r.src==='you'?'<span class="tag good">Your price</span>':'<span class="tag good">Live</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Press Scan to rank popular stocks, or add symbols to your watchlist above.</div>'}
+ <p class="note">High premium often means high risk (earnings, news, falling stock): check the calendar and chart before selling. Premiums are bids, or the last trade when markets are closed.</p>
+ <details><summary>Edit the scan list</summary><textarea id="scanlist" aria-label="Symbols to scan">${esc(S.scanList.join(', '))}</textarea><p class="note">Separate symbols with commas or spaces. Up to 60.</p></details>
+ </div></section>`}
+
+/* ---------- live data: data/<SYM>.json, rebuilt by a GitHub Action every 15 min ---------- */
+const API=/^https?:$/.test(location.protocol)&&!/claude\.(ai|site)|claudeusercontent|anthropic/.test(location.hostname);
+let D=API,liveState='off',liveMsg='',busyF=false,ticker=null,pend=new Set(),tries=0,pollT=null;
+const GHK=KEY+'.gh';
+let gh={};try{gh=JSON.parse(localStorage.getItem(GHK))||{}}catch(e){}
+if(!gh.repo){const h=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),p=location.pathname.split('/').filter(Boolean)[0];if(h)gh.repo=h[1]+'/'+(p&&!p.includes('.')?p:h[1]+'.github.io')}
+function setLive(st,msg=''){liveState=st;liveMsg=msg;drawLive()}
+function drawLive(){const el=$('#live');if(!el)return;let h='';const t=Math.max(0,...Object.values(L).map(x=>num(x?.at)));
+ const when=t?new Date(t).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
+ if(liveState==='busy')h=`<span class="dot on"></span><span>${esc(liveMsg)}</span>`;
+ else if(liveState==='on')h=`<span class="dot on"></span><span>${pend.size?`Adding ${esc([...pend].join(', '))}: prices in about 2 minutes. `:''}Prices as of ${esc(when||'—')}, 15 min delayed, refreshed every 15 min while the market is open.</span><button class="btn sm ghost" data-act="refresh">Refresh</button>`;
+ else if(liveState==='err')h=`<span class="dot err"></span><span>${esc(liveMsg)}</span><button class="btn sm ghost" data-act="refresh">Try again</button>`;
+ else h=`<span class="dot"></span><span>Live prices are off in this copy. Open your Wheelhouse web link for live prices, or type prices on the Chains tab.</span>`;
+ el.innerHTML=h}
+async function fetchSym(sym){let r,j;
+ try{r=await fetch(`data/${encodeURIComponent(sym)}.json?t=${Date.now()}`,{cache:'no-store'})}catch(e){throw new Error("Can't load prices. Check your connection.")}
+ if(r.status===404){const e=new Error(`${sym} isn't in your price list yet.`);e.missing=true;throw e}
+ try{j=await r.json()}catch(e){throw new Error('Price file is unreadable.')}
+ const ex=j.exps&&typeof j.exps==='object'?j.exps:{},exps=Object.keys(ex).filter(dt).sort(),ch={};
+ for(const tg of[thisFri,nextFri]){let best=null,bd=4;for(const s of exps){const df=Math.abs(ddiff(tg,pd(s)));if(df<bd){bd=df;best=s}}
+  if(best)ch[ymd(tg)]={exp:best,C:ex[best]?.C||{},P:ex[best]?.P||{}}}
+ return{at:num(j.at)||Date.now(),price:num(j.price),hist:(Array.isArray(j.hist)?j.hist:[]).filter(h=>dt(h?.d)).map(h=>({d:h.d,o:num(h.o),c:num(h.c)})),ch}}
+/* adds symbols to symbols.txt / scan.txt in the repo, which starts a new price run */
+async function ghAdd(file,syms){if(!gh.token||!gh.repo)throw new Error('nokey');
+ const u=`https://api.github.com/repos/${gh.repo}/contents/${file}`,hd={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
+ let sha,cur=[];const g=await fetch(u,{headers:hd});
+ if(g.ok){const j=await g.json();sha=j.sha;cur=atob(String(j.content||'').replace(/\s/g,'')).split(/[\s,;]+/).map(sy).filter(Boolean)}
+ else if(g.status!==404)throw new Error(g.status===401||g.status===403?'Your GitHub key was refused. Check it at the bottom of the page.':`GitHub error ${g.status}`);
+ const all=[...new Set([...cur,...syms])];if(all.length===cur.length&&sha)return false;
+ const p=await fetch(u,{method:'PUT',headers:hd,body:JSON.stringify({message:`Add ${syms.join(', ')} to ${file}`,content:btoa(all.join(' ')+'\n'),...(sha?{sha}:{})})});
+ if(!p.ok)throw new Error(p.status===401||p.status===403||p.status===404?'Your GitHub key was refused. It needs Contents: read and write on this repo.':`GitHub error ${p.status}`);return true}
+function poll(){clearTimeout(pollT);if(!pend.size)return;if(++tries>12){setLive('err',`Still waiting for ${[...pend].join(', ')}. Check the Actions tab in your repo.`);return}pollT=setTimeout(()=>refresh([...pend],true),40000)}
+function nearK(ks,p){let K=ks[0];for(const k of ks)if(Math.abs(k-p)<Math.abs(K-p))K=k;return K}
+function apply(sym,d){L[sym]=d;const w=S.watch.find(x=>x.sym===sym);if(!w||!(d.price>0))return;w.price=+d.price.toFixed(2);w.asof=ymd(T0);
+ const ch=d.ch[ymd(nextFri)]||d.ch[ymd(thisFri)];
+ if(ch){const ks=Object.keys(ch.C).map(Number).sort((a,b)=>a-b);if(ks.length){const K=nearK(ks,w.price),i=ks.indexOf(K),iv=(num(ch.C[K]?.iv)+num(ch.P[K]?.iv||ch.C[K]?.iv))/2;
+  if(iv>0.03&&iv<5)w.iv=+(iv*100).toFixed(1);const st=Math.abs((ks[i+1]??ks[i-1]??K)-K);if(st>0)w.step=st}}
+ snap(w)}
+async function refresh(list,quiet){if(!D||busyF)return;busyF=true;const syms=list||S.watch.map(w=>w.sym);let err='';const miss=[];
+ if(!quiet)setLive('busy',`Loading ${syms.length>1?syms.length+' symbols':syms[0]}…`);
+ await Promise.all(syms.map(s=>fetchSym(s).then(d=>{apply(s,d);pend.delete(s)},e=>{if(e.missing)miss.push(s);else err=e.message})));
+ const fresh=miss.filter(s=>!pend.has(s));
+ if(fresh.length){try{await ghAdd('symbols.txt',fresh);fresh.forEach(s=>pend.add(s));tries=0}catch(e){err=e.message==='nokey'?`${fresh.join(', ')} ${fresh.length>1?"aren't":"isn't"} in your price list yet. Add your GitHub key at the bottom of the page so Wheelhouse can add symbols for you.`:e.message}}
+ saveL();save();busyF=false;setLive(err?'err':'on',err);render();poll()}
+async function runScan(){if(!D||busyF)return;busyF=true;const rows=[],syms=S.scanList,miss=[];setLive('busy','Loading scan…');
+ await Promise.all(syms.map(s=>fetchSym(s).then(d=>{const x={};for(const[k,ch]of Object.entries(d.ch)){const ks=Object.keys(ch.C).map(Number);if(!ks.length)continue;const K=nearK(ks,d.price);x[k]={K,c:bidOf(ch.C[K]),p:bidOf(ch.P[K]),exp:ch.exp}}rows.push({sym:s,price:d.price,x})},e=>{if(e.missing)miss.push(s)})));
+ S.scan={at:Date.now(),rows};let err='';
+ if(miss.length){try{await ghAdd('scan.txt',miss);err=''}catch(e){err=e.message==='nokey'?`${miss.length} scan symbols have no prices yet. Add your GitHub key at the bottom of the page to include them.`:e.message}}
+ busyF=false;save();setLive(err?'err':'on',err);render()}
+function startLive(){setLive('on');refresh();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
+document.addEventListener('visibilitychange',()=>{if(API&&document.visibilityState==='visible'&&Date.now()-Math.max(0,...Object.values(L).map(x=>num(x?.at)))>600000)refresh(null,true)});
+function ghForm(){return`<details><summary>Add symbols from this app (one-time GitHub key)</summary>
+ <p class="note">New symbols need to be added to your price list on GitHub. Make a key once and Wheelhouse does it for you:</p>
+ <ol class="note"><li>Open <a href="https://github.com/settings/personal-access-tokens/new">GitHub, new fine-grained token</a>.</li><li>Repository access: Only select repositories, pick your Wheelhouse repo.</li><li>Permissions: Contents, Read and write. Expiration: up to a year.</li><li>Generate, copy and paste it here. It's stored only on this device.</li></ol>
+ <div class="params" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><label>Repository<input id="ghrepo" value="${esc(gh.repo||'')}" placeholder="yourname/wheelhouse" autocapitalize="off"></label><label>GitHub key<input id="ghtok" type="password" value="${gh.token?'••••••••':''}" placeholder="github_pat_…" autocapitalize="off" autocomplete="off"></label></div>
+ <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost" data-act="ghsave">Save key</button><span id="ghmsg" class="mut">${gh.token?'Key saved on this device.':''}</span></div></details>`}
+$('#ghbox').innerHTML=ghForm();
+if(API)startLive();else setLive('off');
+
+function jForm(){const d=S.draft||{date:ymd(T0),sym:S.cur,type:'CC',n:1,fees:0.65,status:'Open'};const st=d.type==='BUY'||d.type==='SELL';
+ const v=k=>esc(d[k]??'');
+ return`<form class="jform ${st?'stock':''}" id="jf"><input type="hidden" name="id" value="${v('id')}">
+ <label>Date<input name="date" type="date" required value="${v('date')}"></label>
+ <label>Symbol<input name="sym" required list="syms" autocapitalize="characters" value="${v('sym')}"></label>
+ <label class="w2">Type<select name="type">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}" ${d.type===k?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label class="opt">Strike<input name="strike" type="number" step="0.01" inputmode="decimal" value="${v('strike')}"></label>
+ <label class="opt">Expiry<input name="exp" type="date" value="${v('exp')}"></label>
+ <label><span class="opt">Contracts</span>${st?'Shares':''}<input name="n" type="number" step="1" min="1" required value="${v('n')}"></label>
+ <label>${st?'Price per share':'Premium per share'}<input name="price" type="number" step="0.01" min="0" inputmode="decimal" required value="${v('price')}"></label>
+ <label>Fees total<input name="fees" type="number" step="0.01" min="0" inputmode="decimal" value="${v('fees')}"></label>
+ <label class="opt">Status<select name="status">${STS.map(s=>`<option ${d.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
+ <label class="opt">Buy-back price<input name="close" type="number" step="0.01" min="0" inputmode="decimal" value="${v('close')}" placeholder="if closed"></label>
+ <label class="opt">Closed on<input name="cdate" type="date" value="${v('cdate')}"></label>
+ <label class="w6">Notes<input name="notes" maxlength="300" value="${v('notes')}"></label>
+ <div class="w6 row" style="justify-content:flex-start"><button class="btn" type="submit">${d.id?'Save changes':'Add trade'}</button>${d.id||S.draft?'<button class="btn ghost" type="button" data-act="cancel">Cancel</button>':''}</div>
+ <datalist id="syms">${S.watch.map(w=>`<option value="${esc(w.sym)}">`).join('')}</datalist></form>`}
+
+let jFilter='';
+function vJournal(){const{per}=book();const samples=S.trades.some(t=>t.sample);
+ const list=S.trades.filter(t=>!jFilter||t.sym===jFilter).sort((a,b)=>b.date.localeCompare(a.date));
+ const res=t=>{if(t.type==='BUY')return'<span class="mut">—</span>';if(t.type!=='SELL'&&t.status==='Open')return`<span class="mut">${money(t.price*100*t.n)} pending</span>`;const p=per[t.id]||0;return`<span class="${p<0?'bad':'good'}">${sgn(p)}</span>`};
+ const verdict=t=>t.type==='BUY'||t.type==='SELL'?'':t.status==='Open'?(t.exp&&t.exp<ymd(T0)?`<button class="btn sm ghost" data-mark="${esc(t.id)}">Mark expired</button>`:'<span class="tag n">Open</span>'):t.status==='Assigned'?'<span class="tag bad">Bad · assigned</span>':(t.status==='Expired'||(per[t.id]||0)>0)?`<span class="tag good">Good · ${t.status.toLowerCase()}</span>`:'<span class="tag bad">Bad · closed at loss</span>';
+ return`<section class="band"><div class="wrap"><h1>Trade journal</h1><p class="mut">Log every option you sell and every share you buy or sell. Portfolio and reports are built from this list.</p>
+ <div class="card">${jForm()}</div>
+ <div class="row sec"><h2>${list.length} trade${list.length===1?'':'s'}</h2><label style="width:180px">Show<select id="jfilter"><option value="">All symbols</option>${[...new Set(S.trades.map(t=>t.sym))].map(s=>`<option ${s===jFilter?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
+ ${samples?`<div class="banner">Trades tagged <span class="tag n">sample</span> are examples so you can see how reports look. <button class="btn sm ghost" data-act="clearSamples">Remove sample trades</button></div>`:''}
+ ${list.length?`<table class="stack"><thead><tr><th class="l">Date</th><th class="l">Trade</th><th>Qty</th><th>Price</th><th class="l">Result</th><th>P&amp;L</th><th></th></tr></thead><tbody>
+ ${list.map(t=>`<tr><td class="l">${esc(fD(t.date))}</td><td class="l"><b>${esc(t.sym)}</b> ${esc(TYPES[t.type])}${t.strike&&t.type!=='BUY'&&t.type!=='SELL'?` ${t.strike} exp ${esc(fD(t.exp||t.date))}`:''}${t.sample?' <span class="tag n">sample</span>':''}${t.notes?`<br><small>${esc(t.notes)}</small>`:''}</td><td>${t.n}</td><td>${money(t.price,2)}</td><td class="l">${verdict(t)}</td><td>${res(t)}</td><td><button class="btn sm ghost" data-edit="${esc(t.id)}">Edit</button> <button class="btn sm ghost" data-del="${esc(t.id)}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No trades yet. Add your first one above, or tap an income figure on the Chains tab.</div>'}
+ </div></section>`}
+
+function vPortfolio(){const{H,R}=book();const px=s=>S.watch.find(w=>w.sym===s)?.price||0;
+ const hold=Object.entries(H).filter(([,x])=>x.sh>0);const open=S.trades.filter(t=>(t.type==='CC'||t.type==='CSP')&&t.status==='Open').sort((a,b)=>a.exp.localeCompare(b.exp));
+ const mv=hold.reduce((a,[s,x])=>a+x.sh*(px(s)||x.cost/x.sh),0),cash=open.filter(t=>t.type==='CSP').reduce((a,t)=>a+t.strike*100*t.n,0),op=open.reduce((a,t)=>a+t.price*100*t.n,0),real=R.reduce((a,r)=>a+r.pnl,0);
+ return`<section class="band field"><div class="wrap"><h1>Portfolio</h1>
+ <div class="kpis">${kpi('Shares, market value',money(mv),`${hold.length} holding${hold.length===1?'':'s'}`)}${kpi('Cash securing puts',money(cash),`${open.filter(t=>t.type==='CSP').length} open put${open.filter(t=>t.type==='CSP').length===1?'':'s'}`)}${kpi('Open premium',money(op),'kept if all expire worthless')}${kpi('Realized profit, all time',sgn(real))}</div></div></section>
+ <section class="band"><div class="wrap"><h2>Shares</h2>
+ ${hold.length?`<table class="stack"><thead><tr><th class="l">Symbol</th><th>Shares</th><th>Avg cost</th><th>Premium collected</th><th>Cost after premiums</th><th>Last price</th><th>Unrealized</th></tr></thead><tbody>
+ ${hold.map(([s,x])=>{const a=x.cost/x.sh,p=px(s),u=p?(p-a)*x.sh:0;return`<tr><td class="l"><b>${esc(s)}</b></td><td>${x.sh}</td><td>${money(a,2)}</td><td>${money(x.prem)}</td><td>${money(a-x.prem/x.sh,2)}</td><td>${p?money(p,2):'—'}</td><td class="${u<0?'bad':'good'}">${p?sgn(u):'—'}</td></tr>`}).join('')}</tbody></table>
+ <p class="note">"Cost after premiums" is your average cost minus every premium collected on that symbol, per share: the wheel's real break-even.</p>`:'<div class="empty">No shares held. Buy shares or get assigned on a put to start selling covered calls.</div>'}
+ <h2 class="sec">Open contracts</h2>
+ ${open.length?`<table class="stack"><thead><tr><th class="l">Contract</th><th>Expires</th><th>Days</th><th>Qty</th><th>Premium</th><th>Stock now</th><th class="l">Status</th></tr></thead><tbody>
+ ${open.map(t=>{const p=px(t.sym),itm=p&&(t.type==='CC'?p>t.strike:p<t.strike),dist=p?((t.strike/p-1)*100).toFixed(1):'';return`<tr><td class="l"><b>${esc(t.sym)}</b> ${t.strike} ${t.type==='CC'?'call':'put'}</td><td>${esc(fD(t.exp||t.date))}</td><td>${t.exp?Math.max(0,ddiff(T0,pd(t.exp))):'—'}</td><td>${t.n}</td><td>${money(t.price*100*t.n)}</td><td>${p?money(p,2):'—'}</td><td class="l">${p?`<span class="tag ${itm?'bad':'good'}">${itm?'In the money, may be assigned':'Out of the money'}</span> <small>strike ${dist}% from price</small>`:'<span class="tag n">add price</span>'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No open contracts.</div>'}
+ </div></section>`}
+
+function vReports(){const{R}=book();const m=S.rep==='m';
+ const key=d=>m?d.slice(0,7):ymd(mon(pd(d)));
+ const lab=k=>m?pd(k+'-01').toLocaleDateString(undefined,{month:'short',year:'2-digit'}):'Wk '+fD(k);
+ const G={};for(const r of R){const k=key(r.d),g=G[k]||(G[k]={k,n:0,good:0,bad:0,prem:0,pnl:0});g.pnl+=r.pnl;if(r.kind!=='Stock'){g.n++;g.prem+=r.prem;r.good?g.good++:g.bad++}}
+ const ks=Object.keys(G).sort(),last=ks.slice(-12);
+ const opts=R.filter(r=>r.kind!=='Stock'),good=opts.filter(r=>r.good).length;
+ const wk=G[ymd(mon(T0))]?.pnl||0,mo=R.filter(r=>r.d.slice(0,7)===ymd(T0).slice(0,7)).reduce((a,r)=>a+r.pnl,0),tot=R.reduce((a,r)=>a+r.pnl,0);
+ const bySym={};for(const r of R)bySym[r.sym]=(bySym[r.sym]||0)+r.pnl;
+ const byKind={CC:0,CSP:0,Stock:0};for(const r of R)byKind[r.kind]+=r.pnl;
+ let c=0;const cum=R.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(r=>({d:r.d,v:c+=r.pnl}));
+ setTimeout(()=>{fig($('#fbar'),(s,w,h)=>bars(s,w,h,last.map(k=>({label:lab(k),short:m?lab(k).split(' ')[0]:fD(k),v:G[k].pnl}))));fig($('#fcum'),(s,w,h)=>line(s,w,h,cum))});
+ return`<section class="band field"><div class="wrap"><div class="row"><h1>${m?'Monthly':'Weekly'} profit report</h1>
+ <div class="seg" role="group" aria-label="Period"><button data-rep="w" class="${m?'':'on'}">Weekly</button><button data-rep="m" class="${m?'on':''}">Monthly</button></div></div>
+ <div class="kpis">${kpi('This week',sgn(wk))}${kpi('This month',sgn(mo))}${kpi('All time',sgn(tot))}${kpi('Good trades',opts.length?pct(good/opts.length,0):'—',`${good} good · ${opts.length-good} bad (assigned or closed at a loss)`)}</div></div></section>
+ <section class="band"><div class="wrap">${R.length?`<div class="card"><div class="ch"><h2>Realized profit by ${m?'month':'week'}</h2><span class="mut">last ${last.length}</span></div><div class="fig" id="fbar"><svg role="img" aria-label="Profit by period"></svg></div></div>
+ <table class="stack sec"><thead><tr><th class="l">${m?'Month':'Week of'}</th><th>Option trades</th><th>Good</th><th>Bad</th><th>Premium</th><th>Realized P&amp;L</th></tr></thead><tbody>
+ ${ks.slice().reverse().map(k=>{const g=G[k];return`<tr><td class="l">${esc(lab(k))}</td><td>${g.n}</td><td class="good">${g.good}</td><td class="${g.bad?'bad':''}">${g.bad}</td><td>${money(g.prem)}</td><td class="${g.pnl<0?'bad':'good'}">${sgn(g.pnl)}</td></tr>`}).join('')}</tbody></table>
+ <h2 class="sec">Trade analysis</h2><div class="g2" style="margin-top:12px">
+ <div class="card"><h3>Cumulative profit</h3><div class="fig" id="fcum"><svg role="img" aria-label="Cumulative profit"></svg></div></div>
+ <div class="card"><h3>Profit by symbol</h3>${hbars(Object.entries(bySym).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,v})))}
+ <h3 class="sec">Profit by strategy</h3>${hbars([{k:'Calls',v:byKind.CC},{k:'Puts',v:byKind.CSP},{k:'Shares',v:byKind.Stock}])}
+ <h3 class="sec">Good vs bad</h3>${hbars([{k:'Good',v:good,lab:good+' trades'},{k:'Bad',v:-(opts.length-good),lab:(opts.length-good)+' trades'}])}</div></div>`:'<div class="empty">Reports appear once a trade expires, is closed or is assigned. Log trades in the Journal.</div>'}
+ </div></section>`}
+
+/* ---------- render ---------- */
+const VIEWS={chains:vChains,backcheck:vBack,research:vResearch,journal:vJournal,portfolio:vPortfolio,reports:vReports};
+const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'chains'};
+function strip(){$('#strip').innerHTML=S.watch.map(w=>`<span class="chip ${w.sym===S.cur?'on':''}"><button data-sym="${esc(w.sym)}" aria-pressed="${w.sym===S.cur}"><b>${esc(w.sym)}</b>${w.price?money(w.price,2):''}</button><button class="x" data-rm="${esc(w.sym)}" aria-label="Remove ${esc(w.sym)}">×</button></span>`).join('')+
+ `<form class="add" id="addf"><input name="sym" placeholder="Add symbol, e.g. AMD" aria-label="Stock symbol" required autocapitalize="characters" style="max-width:200px"><button class="btn">Add</button></form>`}
+function render(){if(!S.watch.find(w=>w.sym===S.cur))S.cur=S.watch[0]?.sym||'';const r=route();
+ document.querySelectorAll('#tabs a').forEach(a=>{if(a.hash==='#'+r)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ strip();$('#view').innerHTML=VIEWS[r]()}
+function snap(w){const a=S.snaps[w.sym]||(S.snaps[w.sym]=[]),d=ymd(T0),i=a.findIndex(s=>s.d===d),s={d,p:w.price,iv:w.iv};if(i>=0)a[i]=s;else a.push(s);if(a.length>120)a.shift()}
+
+document.addEventListener('change',e=>{const el=e.target,w=W();
+ if(el.dataset.w&&w){const f=el.dataset.w,v=num(el.value);if(!(v>0))return render();w[f]=f==='n'?Math.max(1,Math.round(v)):v;if(f==='price'||f==='iv'){w.asof=ymd(T0);snap(w)}}
+ else if(el.dataset.ov){const v=num(el.value);if(el.value===''||!(v>0))delete S.ov[el.dataset.ov];else S.ov[el.dataset.ov]=+v.toFixed(2)}
+ else if(el.dataset.bc&&w){const b=S.bc[w.sym]||(S.bc[w.sym]={});b[el.dataset.bc]=num(el.value)||''}
+ else if(el.id==='jfilter'){jFilter=el.value;return render()}
+ else if(el.hasAttribute('data-mp'))S.maxPx=num(el.value);
+ else if(el.id==='scanlist'){const a=[...new Set(el.value.split(/[\s,;]+/).map(sy).filter(Boolean))].slice(0,60);if(a.length)S.scanList=a;if(gh.token)ghAdd('scan.txt',a).catch(()=>{})}
+ else if(el.name==='type'&&el.form?.id==='jf'){S.draft={...Object.fromEntries(new FormData(el.form)),type:el.value};return render()}
+ else return;
+ save();render()});
+
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+ if(f.id==='addf'){const s=sy(d.sym);if(!s)return;if(!S.watch.find(x=>x.sym===s))S.watch.push({sym:s,price:0,iv:35,step:1,n:1,asof:''});
+  S.cur=s;save();render();refresh([s]);return}
+ if(f.id==='jf'){const t=norm({trades:[{...d,id:d.id||rid()}]}).trades[0];if(!t)return;
+  if(t.type!=='CC'&&t.type!=='CSP'){t.strike=0;t.exp='';t.status='Open'}
+  if(t.status!=='Closed'){t.close=0}if(t.status!=='Open'&&!t.cdate)t.cdate=t.exp||t.date;if(t.status==='Open')t.cdate='';
+  const i=S.trades.findIndex(x=>x.id===t.id);if(i>=0)S.trades[i]=t;else S.trades.push(t);
+  if(!S.watch.find(w=>w.sym===t.sym)&&t.price>0&&(t.type==='BUY'||t.type==='SELL'))S.watch.push({sym:t.sym,price:t.price,iv:35,step:stepFor(t.price),n:1,asof:t.date});
+  S.draft=null;save();render()}});
+
+let pendingDel=null;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+ if(ds.sym){S.cur=ds.sym;save();render()}
+ else if(ds.rm){if(pendingDel!=='rm'+ds.rm){pendingDel='rm'+ds.rm;b.textContent='Remove?';return}S.watch=S.watch.filter(w=>w.sym!==ds.rm);pendingDel=null;save();render()}
+ else if(ds.xp){S.xp=ds.xp;save();render()}
+ else if(ds.rep){S.rep=ds.rep;save();render()}
+ else if(ds.sell){const[type,K,exp,p]=ds.sell.split('|');S.draft={date:ymd(T0),sym:S.cur,type,strike:K,exp,n:W().n,price:p,fees:+(0.65*W().n).toFixed(2),status:'Open'};location.hash='journal';render();scrollTo(0,0)}
+ else if(ds.edit){S.draft={...S.trades.find(t=>t.id===ds.edit)};render();scrollTo(0,0)}
+ else if(ds.del){if(pendingDel!==ds.del){pendingDel=ds.del;b.textContent='Confirm delete';return}S.trades=S.trades.filter(t=>t.id!==ds.del);pendingDel=null;save();render()}
+ else if(ds.mark){const t=S.trades.find(x=>x.id===ds.mark);if(t){t.status='Expired';t.cdate=t.exp}save();render()}
+ else if(ds.act==='cancel'){S.draft=null;render()}
+ else if(ds.act==='refresh')refresh();
+ else if(ds.act==='ghsave'){const r=$('#ghrepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/[^\w.\-\/]/g,''),t=$('#ghtok').value.trim();if(/^[\w.\-]+\/[\w.\-]+$/.test(r))gh.repo=r;if(t&&!t.startsWith('•'))gh.token=t.replace(/[^\w]/g,'');try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}$('#ghmsg').textContent=gh.token?'Key saved on this device.':'Paste a key first.';if(gh.token)refresh()}
+ else if(ds.act==='scan')runScan();
+ else if(ds.watch){const s=sy(ds.watch);if(s&&!S.watch.find(w=>w.sym===s)){S.watch.push({sym:s,price:0,iv:35,step:1,n:1,asof:''});save();render();refresh([s])}}
+ else if(ds.act==='clearSamples'){S.trades=S.trades.filter(t=>!t.sample);save();render()}
+ else if(ds.act==='copy'){const j=JSON.stringify(S);$('#bk').value=j;navigator.clipboard?.writeText(j).then(()=>$('#bmsg').textContent='Copied.',()=>$('#bmsg').textContent='Select the text below and copy it.')}
+ else if(ds.act==='import'){try{const o=norm(JSON.parse($('#bk').value));if(!o.watch.length&&!o.trades.length)throw 0;S=o;save();render();$('#bmsg').textContent='Imported.'}catch(err){$('#bmsg').textContent="That doesn't look like Wheelhouse data."}}});
+
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+render();
+}
+</script>
+</body>
+</html>
