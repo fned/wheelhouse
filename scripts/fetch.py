@@ -74,3 +74,6 @@ for sym in syms:
 with open('site/data/index.json', 'w') as f:
     json.dump({'at': int(time.time() * 1000), 'syms': sorted(ok)}, f)
 print(f'Wrote {len(ok)} of {len(syms)} symbols')
+if ok:
+    d = json.load(open(f'site/data/{ok[0]}.json'))
+    print('sample', ok[0], d['price'], len(d['hist']), {e: (len(x['C']), len(x['P'])) for e, x in d['exps'].items()})
