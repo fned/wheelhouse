@@ -304,12 +304,16 @@ function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="e
  <section class="band"><div class="wrap"><div class="g3">${chainCard(w,thisFri,'This Friday')}${chainCard(w,nextFri,'Next Friday')}${same?'':chainCard(w,sevenD,'7 days out')}</div>
  ${same?'<p class="note">Today is Friday, so 7 days out is next Friday.</p>':s7?'':`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the 7-days-out chain is estimated from today's price and implied volatility for exactly 7 days.</p>`}
  <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>${earnings()}`}
-function earnings(){const{R}=book(),wk=mon(T0),win=[['This week',wk,'since Mon '+fD(wk)],['Last 2 weeks',addD(wk,-7),'since Mon '+fD(addD(wk,-7))],['This month',new Date(T0.getFullYear(),T0.getMonth(),1),T0.toLocaleDateString(undefined,{month:'long'})]];
- const opts=S.trades.filter(t=>t.type==='CC'||t.type==='CSP');
- const cards=win.map(([l,from,sub])=>{const f=ymd(from),rs=R.filter(r=>r.d>=f),real=rs.reduce((a,r)=>a+r.pnl,0),os=rs.filter(r=>r.kind!=='Stock'),good=os.filter(r=>r.good).length,prem=opts.filter(t=>t.date>=f).reduce((a,t)=>a+t.price*100*t.n,0);
-  return`<div class="kpi"><div class="l">${esc(l)} <small>(${esc(sub)})</small></div><div class="v ${real<0?'bad':''}">${esc(sgn(real))}</div><div class="s">realized profit · ${esc(money(prem))} premium sold · ${os.length?`${good} good, ${os.length-good} bad`:'no closed trades'}</div></div>`}).join('');
- return`<section class="band" style="padding-top:0"><div class="wrap"><div class="row"><h2>My earnings</h2><a href="#reports" class="mut">Full reports</a></div><div class="kpis">${cards}</div>
- <p class="note">From your Journal. Realized profit counts trades that expired, were closed or assigned in that period. Premium sold counts options you opened in that period, including ones still open.</p></div></section>`}
+function earnings(){const w=W();if(!w||!(w.price>0))return'';const ks=kset(w,sevenD),n=w.n,dd=Math.max(1,ddiff(T0,sevenD)),f=7/dd,M=52/12;
+ const tv=(c,K)=>Math.max(0,prem(w,sevenD,c,K).p-Math.max(0,c==='C'?w.price-K:K-w.price))*100*n*f;
+ const row=K=>{const c=tv('C',K),p=tv('P',K),atm=K===ks[2];
+  const cell=v=>`<td>${money(v)}</td><td>${money(v*2)}</td><td><b>${money(v*M)}</b></td>`;
+  return`<tr class="${atm?'atm':''}"><td class="k">${K}<small>${atm?'at the money':(K>w.price?'+':'')+((K/w.price-1)*100).toFixed(1)+'%'}</small></td>${cell(c)}${cell(p)}</tr>`};
+ const K0=ks[2],cw=tv('C',K0),pw=tv('P',K0),capC=w.price*100*n,capP=K0*100*n;
+ return`<section class="band" style="padding-top:0"><div class="wrap"><h2>Potential profit, ${esc(w.sym)}</h2>
+ <div class="kpis">${kpi('Covered call at the money, per month',money(cw*M),`${money(cw)} a week · ${pct(cw*M/capC)} a month on ${money(capC)} of shares`)}${kpi('Cash-secured put at the money, per month',money(pw*M),`${money(pw)} a week · ${pct(pw*M/capP)} a month on ${money(capP)} cash`)}${kpi('Both together, per month',money((cw+pw)*M),`${money(cw+pw)} a week · ${money((cw+pw)*2)} every 2 weeks`)}</div>
+ <div class="scroll sec"><table class="chain"><thead><tr><th class="k" rowspan="2">Strike</th><th colspan="3">Sell calls (covered)</th><th colspan="3">Sell puts (cash-secured)</th></tr><tr><th>Weekly</th><th>2 weeks</th><th>Monthly</th><th>Weekly</th><th>2 weeks</th><th>Monthly</th></tr></thead><tbody>${ks.slice().reverse().map(row).join('')}</tbody></table></div>
+ <p class="note">For ${n} contract${n>1?'s':''}, using the 7-days-out premiums above. It's the profit if the stock ends the week where it is now, so in-the-money strikes only count the premium above what you'd give back (their time value), and if you sell the same strike every week at today's premium. Monthly = weekly × 4.33. Real results change with prices and assignments.</p></div></section>`}
 
 function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
  const s0=snapNear(w.sym,addD(lastMon,-3),lastMon),s1=snapNear(w.sym,lastFri,addD(lastFri,2));
