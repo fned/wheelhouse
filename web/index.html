@@ -73,6 +73,7 @@ label input,label select,label textarea{margin-top:4px}
 .kpi .l{font-size:13px;color:var(--mut)}.field .kpi .l{color:var(--mut)}
 .kpi .v{font-family:"Space Grotesk";font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.15;white-space:nowrap;color:var(--ink)}
 .kpi .s{font-size:13px;color:var(--mut)}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
 .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -164,7 +165,7 @@ const fD=d=>(typeof d==='string'?pd(d):d).toLocaleDateString(undefined,{month:'s
 const money=(v,dp=0)=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
 const sgn=v=>(v>0?'+':'')+money(v);
 const pct=(v,dp=2)=>(v*100).toFixed(dp)+'%';
-const thisFri=fri(T0),nextFri=fri(addD(T0,7)),lastFri=addD(thisFri,-7),lastMon=addD(lastFri,-4);
+const thisFri=fri(T0),nextFri=fri(addD(T0,7)),sevenD=addD(T0,7),lastFri=addD(thisFri,-7),lastMon=addD(lastFri,-4);
 const R_=0.04;
 function N(x){const t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
 function bs(c,S,K,T,v){if(!(S>0)||!(K>0))return 0;if(T<=0||v<=0)return Math.max(0,c==='C'?S-K:K-S);const q=v*Math.sqrt(T),d1=(Math.log(S/K)+(R_+v*v/2)*T)/q,d2=d1-q;return Math.max(0.01,c==='C'?S*N(d1)-K*Math.exp(-R_*T)*N(d2):K*Math.exp(-R_*T)*N(-d2)-S*N(-d1))}
@@ -193,7 +194,7 @@ function norm(o){o=o||{};const ar=v=>Array.isArray(v)?v:[];
  const snaps={},bc={};
  for(const[k,v]of Object.entries(o.snaps||{}))if(sy(k))snaps[sy(k)]=ar(v).map(s=>({d:dt(s.d),p:num(s.p),iv:num(s.iv)})).filter(s=>s.d&&s.p>0).slice(-120);
  for(const[k,v]of Object.entries(o.bc||{}))if(sy(k)&&v)bc[sy(k)]={p0:num(v.p0)||'',p1:num(v.p1)||'',iv:num(v.iv)||''};
- return{v:1,ts:num(o.ts),cur:sy(o.cur),rep:o.rep==='m'?'m':'w',xp:o.xp==='this'?'this':'next',draft:null,maxPx:num(o.maxPx),
+ return{v:1,ts:num(o.ts),cur:sy(o.cur),rep:o.rep==='m'?'m':'w',xp:['this','next','seven'].includes(o.xp)?o.xp:'next',draft:null,maxPx:num(o.maxPx),
   scanList:Array.isArray(o.scanList)?o.scanList.map(sy).filter(Boolean).slice(0,60):SCAN0,
   scan:o.scan&&Array.isArray(o.scan.rows)?{at:num(o.scan.at),rows:o.scan.rows.slice(0,60).map(r=>({sym:sy(r.sym),price:num(r.price),x:Object.fromEntries(Object.entries(r.x||{}).filter(([k])=>dt(k)).map(([k,v])=>[k,{K:num(v?.K),c:num(v?.c),p:num(v?.p),exp:dt(v?.exp)}]))})).filter(r=>r.sym)}:null,
   watch:ar(o.watch).map(w=>({sym:sy(w.sym),price:num(w.price),iv:num(w.iv)||30,step:num(w.step)||stepFor(num(w.price)),n:Math.max(1,Math.round(num(w.n))||1),asof:dt(w.asof)})).filter(w=>w.sym),
@@ -288,7 +289,8 @@ function chainCard(w,exp,title){const ks=kset(w,exp),n=w.n,ch=chOf(w.sym,exp),rx
 function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="empty">Add a stock symbol above to start.</div></div>`;
  if(!(w.price>0))return`<section class="band field"><div class="wrap"><h1>${esc(w.sym)}</h1><p>${liveState==='on'||liveState==='busy'?'Fetching price and option chain…':'Waiting for a price. Type it here if live prices are off:'}</p><div class="params"><label>Stock price<input data-w="price" type="number" step="0.01" min="0" inputmode="decimal"></label></div></div></section>`;
  const k=(exp,c)=>{const K=kset(w,exp)[2],o=prem(w,exp,c,K),base=c==='C'?w.price:K,dd=Math.max(1,ddiff(T0,exp));return[money(o.p*100*w.n),`${K} strike · ${pct(o.p/base)} · ${pct(o.p/base*365/dd,0)} a year${o.real?'':' · est.'}`]};
- const a=k(thisFri,'C'),b=k(thisFri,'P'),c=k(nextFri,'C'),d=k(nextFri,'P');
+ const a=k(thisFri,'C'),b=k(thisFri,'P'),c=k(nextFri,'C'),d=k(nextFri,'P'),e=k(sevenD,'C'),f=k(sevenD,'P'),same=ymd(sevenD)===ymd(nextFri);
+ const sd=sevenD.toLocaleDateString(undefined,{weekday:'short'})+' '+fD(sevenD),s7=chOf(w.sym,sevenD);
  return`<section class="band field"><div class="wrap">
  <div class="row"><h1>${esc(w.sym)} <span class="num">${money(w.price,2)}</span></h1><span class="mut">${L[w.sym]?.at?'Live price, updated '+esc(new Date(L[w.sym].at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})):'Price as of '+(w.asof?esc(fD(w.asof)):'—')+'. Update it before you trade.'}</span></div>
  <div class="params">
@@ -297,9 +299,10 @@ function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="e
   <label>Strike step $<input data-w="step" type="number" step="0.5" min="0.5" inputmode="decimal" value="${w.step}"></label>
   <label>Contracts to sell<input data-w="n" type="number" step="1" min="1" inputmode="numeric" value="${w.n}"></label>
  </div>
- <div class="kpis">${kpi('This week, ATM call',a[0],a[1])}${kpi('This week, ATM put',b[0],b[1])}${kpi('1 week out, ATM call',c[0],c[1])}${kpi('1 week out, ATM put',d[0],d[1])}</div>
+ <div class="kpis">${kpi('This Friday, ATM call',a[0],a[1])}${kpi('This Friday, ATM put',b[0],b[1])}${kpi('Next Friday, ATM call',c[0],c[1])}${kpi('Next Friday, ATM put',d[0],d[1])}${same?'':kpi('7 days ('+sd+'), ATM call',e[0],e[1])+kpi('7 days ('+sd+'), ATM put',f[0],f[1])}</div>
  </div></section>
- <section class="band"><div class="wrap"><div class="g2">${chainCard(w,thisFri,'This week')}${chainCard(w,nextFri,'1 week out')}</div>
+ <section class="band"><div class="wrap"><div class="g3">${chainCard(w,thisFri,'This Friday')}${chainCard(w,nextFri,'Next Friday')}${same?'':chainCard(w,sevenD,'7 days out')}</div>
+ ${same?'<p class="note">Today is Friday, so 7 days out is next Friday.</p>':s7?'':`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the 7-days-out chain is estimated from today's price and implied volatility for exactly 7 days.</p>`}
  <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>`}
 
 function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
@@ -328,7 +331,7 @@ function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
  <p class="note">${h0&&!b.p0?'Prices are last week\'s first open and last close from Yahoo Finance. ':''}"Sold at" is estimated from Monday's price and today's implied volatility (expired chains can't be downloaded), unless you type the real premium you saw. P&amp;L = premium kept minus what you'd owe at expiry, for ${n} contract${n>1?'s':''}. The 4 = two strikes above and two below; the ATM strike is graded separately.</p>
  ${all?`<h3 class="sec">Other symbols last week</h3><table class="stack"><thead><tr><th class="l">Symbol</th><th>Mon → Fri</th><th>Bad calls</th><th>Bad puts</th></tr></thead><tbody>${all}</tbody></table>`:''}</div></section>`}
 
-function vResearch(){const exp=S.xp==='this'?thisFri:nextFri,ek=ymd(exp),dd=Math.max(1,ddiff(T0,exp));
+function vResearch(){const exp=S.xp==='this'?thisFri:S.xp==='seven'?sevenD:nextFri,ek=ymd(exp),dd=Math.max(1,ddiff(T0,exp));
  const rows=[],seen=new Set();
  for(const w of S.watch){if(!(w.price>0))continue;const K=kset(w,exp)[2],c=prem(w,exp,'C',K),p=prem(w,exp,'P',K);rows.push({sym:w.sym,price:w.price,K,c:c.p,p:p.p,src:c.src,mine:1});seen.add(w.sym)}
  for(const r of S.scan?.rows||[]){if(seen.has(r.sym))continue;const x=r.x[ek];if(!x||!(r.price>0)||!(x.c>0)||!(x.K>0))continue;rows.push({sym:r.sym,price:r.price,K:x.K,c:x.c,p:x.p,src:'live',mine:0})}
@@ -336,7 +339,7 @@ function vResearch(){const exp=S.xp==='this'?thisFri:nextFri,ek=ymd(exp),dd=Math
  const m=Math.max(0.0001,...list.map(r=>r.cy)),best=list[0];
  const scanAge=S.scan?.at?new Date(S.scan.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
  return`<section class="band field"><div class="wrap"><div class="row"><h1>Best premium for the money</h1>
- <div class="seg" role="group" aria-label="Expiry"><button data-xp="this" class="${S.xp==='this'?'on':''}">This week</button><button data-xp="next" class="${S.xp==='next'?'on':''}">1 week out</button></div></div>
+ <div class="seg" role="group" aria-label="Expiry"><button data-xp="this" class="${S.xp==='this'?'on':''}">This Friday</button><button data-xp="next" class="${S.xp==='next'?'on':''}">Next Friday</button><button data-xp="seven" class="${S.xp==='seven'?'on':''}">7 days</button></div></div>
  <p class="mut" style="margin:6px 0 0">At-the-money premium ÷ stock price, for options expiring around ${esc(fD(exp))}. A $30 stock paying $1.20 (4.0%) beats a $40 stock paying $1.00 (2.5%).</p>
  ${best?`<div class="kpis">${kpi('Top call yield',best.sym,`${pct(best.cy)} · ${money(best.c,2)} on ${money(best.price,2)}`)}${kpi('Capital for 1 covered call',money(best.price*100),best.sym+' × 100 shares')}${kpi('Annualized at that rate',pct(best.cy*365/dd,0),'if repeated every week')}</div>`:''}
  <div class="row" style="justify-content:flex-start;margin-top:16px;align-items:flex-end">
@@ -369,7 +372,7 @@ async function fetchSym(sym){let r,j;
  if(r.status===404){const e=new Error(`${sym} isn't in your price list yet.`);e.missing=true;throw e}
  try{j=await r.json()}catch(e){throw new Error('Price file is unreadable.')}
  const ex=j.exps&&typeof j.exps==='object'?j.exps:{},exps=Object.keys(ex).filter(dt).sort(),ch={};
- for(const tg of[thisFri,nextFri]){let best=null,bd=4;for(const s of exps){const df=Math.abs(ddiff(tg,pd(s)));if(df<bd){bd=df;best=s}}
+ for(const[tg,tol]of[[thisFri,4],[nextFri,4],[sevenD,0.5]]){if(ch[ymd(tg)])continue;let best=null,bd=tol;for(const s of exps){const df=Math.abs(ddiff(tg,pd(s)));if(df<bd){bd=df;best=s}}
   if(best)ch[ymd(tg)]={exp:best,C:ex[best]?.C||{},P:ex[best]?.P||{}}}
  return{at:num(j.at)||Date.now(),price:num(j.price),hist:(Array.isArray(j.hist)?j.hist:[]).filter(h=>dt(h?.d)).map(h=>({d:h.d,o:num(h.o),c:num(h.c)})),ch}}
 /* adds symbols to symbols.txt / scan.txt in the repo, which starts a new price run */
