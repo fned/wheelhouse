@@ -22,10 +22,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: 20
-      - run: node scripts/fetch.mjs
+          python-version: '3.12'
+      - run: pip install --quiet yfinance
+      - run: python scripts/fetch.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

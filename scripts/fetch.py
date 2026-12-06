@@ -1,0 +1,76 @@
+# Runs in GitHub Actions: downloads delayed prices + weekly option chains with yfinance
+# for every symbol in symbols.txt and scan.txt, writes site/data/<SYM>.json,
+# and copies the app from web/ into site/.
+import json, math, os, re, shutil, time
+from datetime import date, datetime, timedelta, timezone
+import yfinance as yf
+
+def clean(s):
+    return re.sub(r'[^A-Z0-9.\-]', '', s.upper())[:10]
+
+def read_list(path):
+    if not os.path.exists(path):
+        return []
+    return [c for c in (clean(x) for x in re.split(r'[\s,;]+', open(path).read())) if c]
+
+def num(v):
+    try:
+        v = float(v)
+        return 0.0 if math.isnan(v) or math.isinf(v) else v
+    except Exception:
+        return 0.0
+
+syms = list(dict.fromkeys(read_list('symbols.txt') + read_list('scan.txt')))[:120]
+shutil.rmtree('site', ignore_errors=True)
+shutil.copytree('web', 'site')
+os.makedirs('site/data', exist_ok=True)
+
+today = date.today()
+ok = []
+for sym in syms:
+    try:
+        t = yf.Ticker(sym)
+        h = t.history(period='1mo', interval='1d', auto_adjust=False)
+        hist = [{'d': idx.strftime('%Y-%m-%d'), 'o': round(num(r['Open']), 4), 'c': round(num(r['Close']), 4)}
+                for idx, r in h.iterrows() if num(r['Close']) > 0]
+        price = 0.0
+        try:
+            price = num(t.fast_info['last_price'])
+        except Exception:
+            pass
+        if not price and hist:
+            price = hist[-1]['c']
+        if not price:
+            print(sym, 'no price, skipped')
+            continue
+        exps = {}
+        try:
+            for e in t.options:
+                ed = datetime.strptime(e, '%Y-%m-%d').date()
+                if ed < today or ed > today + timedelta(days=24):
+                    continue
+                oc = t.option_chain(e)
+                ex = {'C': {}, 'P': {}}
+                for side, df in (('C', oc.calls), ('P', oc.puts)):
+                    for _, r in df.iterrows():
+                        k = num(r['strike'])
+                        if k < price * 0.7 or k > price * 1.3:
+                            continue
+                        key = ('%g' % k)
+                        ex[side][key] = {'b': num(r.get('bid')), 'a': num(r.get('ask')),
+                                         'l': num(r.get('lastPrice')), 'iv': round(num(r.get('impliedVolatility')), 4)}
+                exps[e] = ex
+                time.sleep(0.3)
+        except Exception as err:
+            print(sym, 'options failed:', err)
+        with open(f'site/data/{sym}.json', 'w') as f:
+            json.dump({'sym': sym, 'at': int(time.time() * 1000), 'price': round(price, 4),
+                       'hist': hist[-25:], 'exps': exps}, f, separators=(',', ':'))
+        ok.append(sym)
+        time.sleep(0.5)
+    except Exception as err:
+        print(sym, 'failed:', err)
+
+with open('site/data/index.json', 'w') as f:
+    json.dump({'at': int(time.time() * 1000), 'syms': sorted(ok)}, f)
+print(f'Wrote {len(ok)} of {len(syms)} symbols')
