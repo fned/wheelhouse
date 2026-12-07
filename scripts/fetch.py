@@ -33,9 +33,13 @@ for sym in syms:
         h = t.history(period='1mo', interval='1d', auto_adjust=False)
         hist = [{'d': idx.strftime('%Y-%m-%d'), 'o': round(num(r['Open']), 4), 'c': round(num(r['Close']), 4)}
                 for idx, r in h.iterrows() if num(r['Close']) > 0]
-        price = 0.0
+        price = prev = hi = lo = 0.0
         try:
-            price = num(t.fast_info['last_price'])
+            fi = t.fast_info
+            price = num(fi['last_price'])
+            prev = num(fi['previous_close'])
+            hi = num(fi['day_high'])
+            lo = num(fi['day_low'])
         except Exception:
             pass
         if not price and hist:
@@ -64,7 +68,7 @@ for sym in syms:
         except Exception as err:
             print(sym, 'options failed:', err)
         with open(f'site/data/{sym}.json', 'w') as f:
-            json.dump({'sym': sym, 'at': int(time.time() * 1000), 'price': round(price, 4),
+            json.dump({'sym': sym, 'at': int(time.time() * 1000), 'price': round(price, 4), 'prev': round(prev, 4), 'hi': round(hi, 4), 'lo': round(lo, 4),
                        'hist': hist[-25:], 'exps': exps}, f, separators=(',', ':'))
         ok.append(sym)
         time.sleep(0.5)
