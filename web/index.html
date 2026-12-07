@@ -211,10 +211,11 @@ const STRATS={
  ifly:{n:'Iron butterfly',d:'Sell a put and a call at the money and buy wings further out. Big premium, but the stock must stay close to the middle strike.',L:[['P',1,-3],['P',-1,0],['C',-1,0],['C',1,3]]},
  jl:{n:'Jade lizard',d:'Sell a put below plus a call credit spread above. If the total premium is bigger than the call spread width, there is no risk to the upside.',L:[['P',-1,-2],['C',-1,1],['C',1,3]]},
  strg:{n:'Short strangle',d:'Sell a put below and a call above with no protection. High income, but losses are unlimited above and large below. Needs a margin account.',L:[['P',-1,-2],['C',-1,2]]},
+ pmcc:{n:"Poor man's covered call",d:'Buy a deep in-the-money call with a later expiry instead of owning 100 shares, then sell a short-dated call above the price against it. Much less capital than a covered call; the long call loses value if the stock falls.',L:[['C',1,-0.15,'far'],['C',-1,1]]},
  strd:{n:'Short straddle',d:'Sell a put and a call at the same at-the-money strike. Most premium, most risk. Needs a margin account.',L:[['P',-1,0],['C',-1,0]]}};
 function seed(){const L=n=>ymd(addD(lastFri,n)),t=ymd(T0),f=ymd(thisFri);
  const o=(id,date,sym,type,strike,exp,price,status,x={})=>({id,sample:1,date,sym,type,strike,exp,n:1,price,fees:1.3,status,...x});
- return{v:1,ts:0,hidden:[],plan:{strat:'CC',off:0,basis:'seven',amt:0,goal:0},st:{strat:'cc',exp:'',n:1},cur:'GOOG',rep:'w',xp:'next',draft:null,scanList:SCAN0,scan:null,maxPx:0,
+ return{v:1,ts:0,hidden:[],plan:{strat:'CC',off:0,basis:'seven',amt:0,goal:0},st:{strat:'cc',exp:'',far:'',n:1},cur:'GOOG',rep:'w',xp:'next',draft:null,scanList:SCAN0,scan:null,maxPx:0,
  watch:[{sym:'GOOG',price:299.5,iv:30,step:2.5,n:1,asof:'2026-12-02'},{sym:'GOOGL',price:298,iv:30,step:2.5,n:1,asof:'2026-12-02'}],
  ov:{},snaps:{},bc:{},
  trades:[{id:'s0',sample:1,date:L(-46),sym:'GOOGL',type:'BUY',n:100,price:288,fees:0,status:'Open',notes:'Shares for covered calls'},
@@ -227,7 +228,7 @@ function norm(o){o=o||{};const ar=v=>Array.isArray(v)?v:[];
  const snaps={},bc={};
  for(const[k,v]of Object.entries(o.snaps||{}))if(sy(k))snaps[sy(k)]=ar(v).map(s=>({d:dt(s.d),p:num(s.p),iv:num(s.iv)})).filter(s=>s.d&&s.p>0).slice(-120);
  for(const[k,v]of Object.entries(o.bc||{}))if(sy(k)&&v)bc[sy(k)]={p0:num(v.p0)||'',p1:num(v.p1)||'',iv:num(v.iv)||''};
- return{v:1,ts:num(o.ts),cur:sy(o.cur),rep:o.rep==='m'?'m':'w',xp:['this','next','seven'].includes(o.xp)?o.xp:'next',draft:null,maxPx:num(o.maxPx),hidden:Array.isArray(o.hidden)?o.hidden.map(sy).filter(Boolean).slice(0,200):[],cash:num(o.cash),plan:{strat:o.plan?.strat==='CSP'?'CSP':'CC',off:[-2,-1,0,1,2].includes(+o.plan?.off)?+o.plan.off:0,basis:['this','next','seven'].includes(o.plan?.basis)?o.plan.basis:'seven',amt:num(o.plan?.amt),goal:num(o.plan?.goal)},st:{strat:STRATS[o.st?.strat]?o.st.strat:'cc',exp:dt(o.st?.exp)||'',n:Math.max(1,Math.round(num(o.st?.n))||1)},
+ return{v:1,ts:num(o.ts),cur:sy(o.cur),rep:o.rep==='m'?'m':'w',xp:['this','next','seven'].includes(o.xp)?o.xp:'next',draft:null,maxPx:num(o.maxPx),hidden:Array.isArray(o.hidden)?o.hidden.map(sy).filter(Boolean).slice(0,200):[],cash:num(o.cash),plan:{strat:o.plan?.strat==='CSP'?'CSP':'CC',off:[-2,-1,0,1,2].includes(+o.plan?.off)?+o.plan.off:0,basis:['this','next','seven'].includes(o.plan?.basis)?o.plan.basis:'seven',amt:num(o.plan?.amt),goal:num(o.plan?.goal)},st:{strat:STRATS[o.st?.strat]?o.st.strat:'cc',exp:dt(o.st?.exp)||'',far:dt(o.st?.far)||'',n:Math.max(1,Math.round(num(o.st?.n))||1)},
   scanList:Array.isArray(o.scanList)?o.scanList.map(sy).filter(Boolean).slice(0,60):SCAN0,
   scan:o.scan&&Array.isArray(o.scan.rows)?{at:num(o.scan.at),rows:o.scan.rows.slice(0,60).map(r=>({sym:sy(r.sym),price:num(r.price),x:Object.fromEntries(Object.entries(r.x||{}).filter(([k])=>dt(k)).map(([k,v])=>[k,{K:num(v?.K),c:num(v?.c),p:num(v?.p),exp:dt(v?.exp)}]))})).filter(r=>r.sym)}:null,
   watch:ar(o.watch).map(w=>({sym:sy(w.sym),price:num(w.price),iv:num(w.iv)||30,step:num(w.step)||stepFor(num(w.price)),n:Math.max(1,Math.round(num(w.n))||1),asof:dt(w.asof)})).filter(w=>w.sym),
@@ -612,21 +613,26 @@ function sgExps(w){const r=RAW[w.sym]?.exps||{},a=Object.keys(r).filter(e=>dt(e)
  if(a.length)return a.map(e=>({e,live:1}));const o=[];for(let i=0;i<6;i++)o.push({e:ymd(addD(thisFri,7*i)),live:0});return o}
 function sgPrice(w,c,K,side,ex,live,useOv){const ov=useOv?SGP[side+c+K]:0;if(ov>0)return{p:ov,src:'you'};
  const r=live?.[c]?.[K];if(r){const b=num(r.b),a=num(r.a),l=num(r.l);const v=side<0?(b>0?b:l):(a>0?a:l);if(v>0)return{p:v,src:'live',r}}
- const T=Math.max(ddiff(T0,ex)+0.3,0.3)/365,iv=num(r?.iv)>0.03?num(r.iv):w.iv/100;return{p:bs(c,w.price,K,T,iv),src:'est',r}}
-function sgBuild(w,key,exp,ks,live,useOv){const S0=w.price,atm=ks.reduce((b,k,i)=>Math.abs(k-S0)<Math.abs(ks[b]-S0)?i:b,0);
- return STRATS[key].L.map(([t,s,o],i)=>{if(t==='S')return{t,s,K:0,p:S0,src:'live'};const K=useOv&&SGK[i]!=null&&ks.includes(SGK[i])?SGK[i]:ks[Math.min(ks.length-1,Math.max(0,atm+o))];
+ const T=Math.max(ddiff(T0,ex)+0.3,0.3)/365,iv=num(r?.iv)>0.08?num(r.iv):w.iv/100;return{p:bs(c,w.price,K,T,iv),src:'est',r}}
+const sgKs=(w,live)=>{const a=live?[...new Set(Object.keys(live.C||{}).map(Number).filter(k=>k>0))].sort((a,b)=>a-b):[];if(a.length>=5)return a;const s=w.step||stepFor(w.price),c=Math.round(w.price/s)*s;return[...Array(31)].map((_,i)=>+(c+(i-15)*s).toFixed(2)).filter(k=>k>0)};
+function sgBuild(w,key,X,useOv){const S0=w.price,{exp,ks,live,fexp,fks,flive}=X,atm=ks.reduce((b,k,i)=>Math.abs(k-S0)<Math.abs(ks[b]-S0)?i:b,0);
+ return STRATS[key].L.map(([t,s,o,far],i)=>{if(t==='S')return{t,s,K:0,p:S0,src:'live'};
+  if(far){const tg=S0*(1+o),K=useOv&&SGK[i]!=null&&fks.includes(SGK[i])?SGK[i]:fks.reduce((b,k)=>Math.abs(k-tg)<Math.abs(b-tg)?k:b,fks[0]);
+   const ov=useOv?SGP['f'+s+t+K]:0,pr=ov>0?{p:ov,src:'you',r:flive?.[t]?.[K]}:sgPrice(w,t,K,s,pd(fexp),flive,false),iv=num(pr.r?.iv)>0.08?num(pr.r.iv):w.iv/100;
+   return{t,s,K,far:1,fexp,tl:Math.max(1,ddiff(pd(exp),pd(fexp)))/365,iv,...pr}}
+  const K=useOv&&SGK[i]!=null&&ks.includes(SGK[i])?SGK[i]:ks[Math.min(ks.length-1,Math.max(0,atm+o))];
   const pr=sgPrice(w,t,K,s,pd(exp),live,useOv);return{t,s,K,...pr}})}
 function sgCalc(w,legs,n,days,ivA){const S0=w.price,m=100*n;
- const pnl=X=>legs.reduce((a,l)=>a+(l.t==='S'?l.s*(X-S0):l.s*(Math.max(0,l.t==='C'?X-l.K:l.K-X)-l.p))*m,0);
+ const pnl=X=>legs.reduce((a,l)=>a+(l.t==='S'?l.s*(X-S0):l.s*((l.tl?bs(l.t,X,l.K,l.tl,l.iv):Math.max(0,l.t==='C'?X-l.K:l.K-X))-l.p))*m,0);
  const credit=legs.reduce((a,l)=>a+(l.t==='S'?0:-l.s*l.p*m),0),share=legs.some(l=>l.t==='S')?S0*m:0;
- const kinks=[...new Set([0,...legs.filter(l=>l.t!=='S').map(l=>l.K),S0*4])].sort((a,b)=>a-b),vals=kinks.map(pnl);
+ const curv=legs.some(l=>l.tl),kinks=[...new Set([0,...legs.filter(l=>l.t!=='S').map(l=>l.K),S0*4,...(curv?[...Array(601)].map((_,i)=>S0*(0.3+1.7*i/600)):[])])].sort((a,b)=>a-b),vals=kinks.map(pnl);
  const up=legs.reduce((a,l)=>a+(l.t==='S'||l.t==='C'?l.s:0),0);
  const maxP=up>1e-9?Infinity:Math.max(...vals),minP=up< -1e-9?-Infinity:Math.min(...vals);
  const be=[];for(let i=1;i<kinks.length;i++){const a=vals[i-1],b=vals[i];if((a<0&&b>=0)||(a>0&&b<=0)){const x=kinks[i-1]+(kinks[i]-kinks[i-1])*(-a)/(b-a);if(x>0)be.push(x)}}
  const cap=minP===-Infinity?Infinity:Math.max(share+Math.max(0,-credit),-minP+Math.max(0,credit));
  const T=Math.max(days,0.5)/365,sd=ivA*Math.sqrt(T);let pop=0;if(sd>0){const st=8*sd/400;for(let z=-4*sd;z<4*sd;z+=st){const X=S0*Math.exp(z+st/2-sd*sd/2);if(pnl(X)>0)pop+=N((z+st)/sd)-N(z/sd)}}
  return{pnl,credit,maxP,minP,be,cap,pop,flat:pnl(S0)}}
-function sgChart(w,c,legs){const S0=w.price,ks=legs.filter(l=>l.t!=='S').map(l=>l.K),lo=Math.min(S0*0.8,...ks.map(k=>k*0.95)),hi=Math.max(S0*1.2,...ks.map(k=>k*1.05));
+function sgChart(w,c,legs){legs=legs.filter(l=>!l.far);const S0=w.price,ks=legs.filter(l=>l.t!=='S').map(l=>l.K),lo=Math.min(S0*0.8,...ks.map(k=>k*0.95)),hi=Math.max(S0*1.2,...ks.map(k=>k*1.05));
  const W0=440,H0=260,pl=58,pr=12,pt=14,pb=30,N0=160,xs=[...Array(N0+1)].map((_,i)=>lo+(hi-lo)*i/N0),ys=xs.map(c.pnl);let y0=Math.min(0,...ys),y1=Math.max(0,...ys);const pad=(y1-y0||1)*0.08;y0-=pad;y1+=pad;
  const X=x=>pl+(x-lo)/(hi-lo)*(W0-pl-pr),Y=y=>pt+(y1-y)/(y1-y0)*(H0-pt-pb),zy=Y(0).toFixed(1);
  const path=xs.map((x,i)=>`${i?'L':'M'}${X(x).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join('');
@@ -642,25 +648,27 @@ function sgChart(w,c,legs){const S0=w.price,ks=legs.filter(l=>l.t!=='S').map(l=>
  ${xt.map(v=>`<text x="${X(v).toFixed(1)}" y="${H0-10}" text-anchor="${X(v)>W0-40?'end':X(v)<pl+30?'start':'middle'}" fill="${Math.abs(v-S0)<1e-9?'var(--ink)':'var(--mut)'}" ${Math.abs(v-S0)<1e-9?'font-weight="600"':''}>${money(v,2)}</text>`).join('')}</svg>`}
 function vStrat(){const w=W();if(!w||!(w.price>0))return vChains();loadRaw(w.sym);
  const st=S.st,ex=sgExps(w);let exp=ex.find(x=>x.e===st.exp)?.e;if(!exp){let b=ex[0].e,bd=1e9;for(const x of ex){const d=Math.abs(ddiff(sevenD,pd(x.e)));if(d<bd){bd=d;b=x.e}}exp=b}
- const key=w.sym+'|'+exp+'|'+st.strat;if(key!==SGkey){SGkey=key;SGK={};SGP={}}
- const live=RAW[w.sym]?.exps?.[exp],ks0=live?Object.keys(live.C||{}).map(Number).filter(k=>k>0).sort((a,b)=>a-b):[],ks=ks0.length>=5?[...new Set(ks0)]:(()=>{const s=w.step||stepFor(w.price),a=Math.round(w.price/s)*s;return[...Array(21)].map((_,i)=>+(a+(i-10)*s).toFixed(2)).filter(k=>k>0)})();
- const days=Math.max(0,ddiff(T0,pd(exp))),n=Math.max(1,st.n|0),legs=sgBuild(w,st.strat,exp,ks,live,true),ivs=legs.filter(l=>num(l.r?.iv)>0.03).map(l=>num(l.r.iv)),ivA=ivs.length?ivs.reduce((a,b)=>a+b,0)/ivs.length:w.iv/100;
+ const key=w.sym+'|'+exp+'|'+st.strat+'|'+st.far;if(key!==SGkey){SGkey=key;SGK={};SGP={}}
+ const live=RAW[w.sym]?.exps?.[exp],ks=sgKs(w,live),fx=ex.filter(x=>x.e>exp);let fexp=fx.find(x=>x.e===st.far)?.e||fx[fx.length-1]?.e;const fsyn=!fexp;if(fsyn)fexp=ymd(addD(pd(exp),35));
+ const flive=RAW[w.sym]?.exps?.[fexp],X={exp,ks,live,fexp,fks:sgKs(w,flive),flive},hasFar=STRATS[st.strat].L.some(l=>l[3]);
+ const days=Math.max(0,ddiff(T0,pd(exp))),n=Math.max(1,st.n|0),legs=sgBuild(w,st.strat,X,true),ivs=legs.filter(l=>num(l.r?.iv)>0.08).map(l=>num(l.r.iv)),ivA=ivs.length?ivs.reduce((a,b)=>a+b,0)/ivs.length:w.iv/100;
  const c=sgCalc(w,legs,n,days,ivA),wk=7/Math.max(days,1),fin=v=>Number.isFinite(v),anyEst=legs.some(l=>l.src==='est');
  const ret=fin(c.maxP)&&fin(c.cap)&&c.cap>0?c.maxP/c.cap:null;
  const t=(l,v,s,cls='')=>`<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
  const legRow=(l,i)=>l.t==='S'?`<tr><td class="l"><span class="tag good">Own</span></td><td class="l">${100*n} shares</td><td>—</td><td>${money(w.price,2)}</td><td class="l mut">current price</td></tr>`:
-  `<tr><td class="l"><span class="tag ${l.s<0?'good':'n'}">${l.s<0?'Sell':'Buy'}</span></td><td class="l">${n} ${l.t==='C'?'call':'put'}${n>1?'s':''}</td>
-  <td><select data-sgk="${i}" aria-label="Strike" style="min-width:88px">${ks.map(k=>`<option ${k===l.K?'selected':''}>${k}</option>`).join('')}</select></td>
-  <td><input class="${l.src==='you'?'set':l.src==='live'?'lv':''}" data-sgp="${l.s}${l.t}${l.K}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="${l.p.toFixed(2)}" value="${l.src==='you'?l.p:''}" aria-label="Premium" style="min-width:84px;max-width:100px"></td>
+  `<tr><td class="l"><span class="tag ${l.s<0?'good':'n'}">${l.s<0?'Sell':'Buy'}</span></td><td class="l">${n} ${l.t==='C'?'call':'put'}${n>1?'s':''}${l.far?` <span class="mut" style="white-space:nowrap">· ${esc(fD(pd(l.fexp)))}</span>`:''}</td>
+  <td><select data-sgk="${i}" aria-label="Strike" style="min-width:88px">${(l.far?X.fks:ks).map(k=>`<option ${k===l.K?'selected':''}>${k}</option>`).join('')}</select></td>
+  <td><input class="${l.src==='you'?'set':l.src==='live'?'lv':''}" data-sgp="${l.far?'f':''}${l.s}${l.t}${l.K}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="${l.p.toFixed(2)}" value="${l.src==='you'?l.p:''}" aria-label="Premium" style="min-width:84px;max-width:100px"></td>
   <td class="l mut" style="font-size:13px">${l.r?`bid ${num(l.r.b).toFixed(2)} · ask ${num(l.r.a).toFixed(2)}${l.r.v!=null?` · vol ${kN(l.r.v)} · OI ${kN(l.r.oi)}`:''}`:'estimate'}</td></tr>`;
  const sc=[-0.1,-0.05,-0.02,0,0.02,0.05,0.1];
- const cmp=Object.entries(STRATS).map(([k,s])=>{const lg=sgBuild(w,k,exp,ks,live,false),x=sgCalc(w,lg,n,days,ivA),r=fin(x.maxP)&&fin(x.cap)&&x.cap>0?x.maxP/x.cap:null;return{k,s,x,r}});
+ const cmp=Object.entries(STRATS).map(([k,s])=>{const lg=sgBuild(w,k,X,false),x=sgCalc(w,lg,n,days,ivA),r=fin(x.maxP)&&fin(x.cap)&&x.cap>0?x.maxP/x.cap:null;return{k,s,x,r}});
  const mm=v=>v===Infinity?'Unlimited':v===-Infinity?'Unlimited':money(v);
  return`<section class="band field"><div class="wrap"><h1>Test a strategy</h1>
  <p class="mut" style="margin:6px 0 0">${esc(w.sym)} at ${money(w.price,2)}. Pick another stock in the bar above.</p>
  <div class="params">
   <label>Strategy<select data-sg="strat">${Object.entries(STRATS).map(([k,s])=>`<option value="${k}" ${k===st.strat?'selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
   <label>Expiry<select data-sg="exp">${ex.map(x=>{const d=pd(x.e),dd=ddiff(T0,d);return`<option value="${x.e}" ${x.e===exp?'selected':''}>${esc(d.toLocaleDateString(undefined,{weekday:'short'}))} ${esc(fD(d))} · ${dd}d${x.live?'':' (est.)'}</option>`}).join('')}</select></label>
+  ${hasFar?`<label>Long call expiry<select data-sg="far">${(fx.length?fx:[{e:fexp}]).map(x=>{const d=pd(x.e);return`<option value="${x.e}" ${x.e===fexp?'selected':''}>${esc(fD(d))} · ${ddiff(T0,d)}d${x.live?'':' (est.)'}</option>`}).join('')}</select></label>`:''}
   <label>Contracts<input data-sg="n" type="number" min="1" step="1" inputmode="numeric" value="${n}"></label>
  </div>
  <p style="margin:14px 0 0">${esc(STRATS[st.strat].d)}</p>
@@ -678,7 +686,7 @@ function vStrat(){const w=W();if(!w||!(w.price>0))return vChains();loadRaw(w.sym
  <div class="card"><div class="ch"><h2>Legs</h2><span class="mut">${live?'<span class="good">live chain</span>':RAWL[w.sym]?'loading…':'estimates'} · change strikes or type your own fill</span></div>
   <div class="scroll"><table><thead><tr><th class="l">Action</th><th class="l">What</th><th>Strike</th><th>Premium</th><th class="l">Market</th></tr></thead><tbody>${legs.map(legRow).join('')}</tbody></table></div></div>
  <div class="g2 sec">
- <div class="card"><div class="ch"><h2>Profit at expiry</h2><span class="mut">dashed line = today</span></div>${sgChart(w,c,legs)}</div>
+ <div class="card"><div class="ch"><h2>Profit at expiry</h2><span class="mut">dashed line = today</span></div>${sgChart(w,c,legs)}${hasFar?`<p class="note">Shown on ${esc(fD(pd(exp)))}, when the short call expires. The long call is still open then, so its value is estimated with ${(legs.find(l=>l.far)?.iv*100||0).toFixed(0)}% implied volatility. You can sell another short call against it each week.</p>`:''}</div>
  <div class="card"><h2>What if the stock moves</h2><div class="scroll"><table><thead><tr><th class="l">Move</th><th>Price</th><th>Profit / loss</th></tr></thead><tbody>
   ${sc.map(m=>{const X=w.price*(1+m),v=c.pnl(X);return`<tr class="${m===0?'atm':''}"><td class="l">${m===0?'No change':(m>0?'+':'−')+Math.abs(m*100)+'%'}</td><td>${money(X,2)}</td><td class="${v<0?'bad':'good'}"><b>${v<0?'':'+'}${money(v)}</b></td></tr>`}).join('')}</tbody></table></div></div></div>
  <h2 class="sec">Compare strategies on ${esc(w.sym)} for this expiry</h2>
