@@ -318,7 +318,7 @@ function panel(w){const d=L[w.sym]||{},h=d.hist||[],last=h[h.length-1],prev=num(
   ${t('Min capital to start (1 contract)',money(cap1),`${money(w.price,2)} × 100 shares`)}
   ${t(`Capital for ${n} contract${n>1?'s':''}`,money(capN),`puts need ${money(collN)} cash at the ${K} strike`)}
   ${t(`1-contract profit, ATM ${K} this Fri`,pct(c.p/w.price),`call ${money(c.p*100)} · put ${pct(p.p/K)} (${money(p.p*100)})${est}`,'good')}
-  ${t('Shares owned',`${own}`,`${ccA} covered call${ccA===1?'':'s'} available`)}
+  ${(()=>{const tv=(o,c2)=>Math.max(0,o.p-Math.max(0,c2==='C'?w.price-K:K-w.price))*100*n,pc=tv(c,'C'),pp=tv(p,'P');return t(`Potential profit, ${n} contract${n>1?'s':''} this Fri`,money(pc),`selling ${n} ATM ${K} call${n>1?'s':''} · puts ${money(pp)} · both ${money(pc+pp)}${est}`,'good')})()}
   <div class="kpi"><div class="l">Free cash (${CAD?'CAD':'USD'})</div><input class="cashin" data-cash type="number" min="0" step="100" inputmode="decimal" value="${num(S.cash)||''}" placeholder="Enter $" aria-label="Free cash"><div class="s">covers ${maxCsp} cash-secured put${maxCsp===1?'':'s'}</div></div>
   <div class="kpi"><div class="l">Buying power for ${n} contract${n>1?'s':''}</div><div class="s bp">Puts: ${csp}<br>Calls: ${ccm}</div></div>
  </div>
