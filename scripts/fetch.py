@@ -75,6 +75,8 @@ for sym in syms:
     except Exception as err:
         print(sym, 'failed:', err)
 
+with open('site/data/watch.json', 'w') as f:
+    json.dump({'syms': read_list('symbols.txt')}, f)
 with open('site/data/index.json', 'w') as f:
     json.dump({'at': int(time.time() * 1000), 'syms': sorted(ok)}, f)
 print(f'Wrote {len(ok)} of {len(syms)} symbols')
