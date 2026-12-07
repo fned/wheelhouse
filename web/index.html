@@ -325,7 +325,7 @@ function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="e
  const k=(exp,c)=>{const K=kset(w,exp)[2],o=prem(w,exp,c,K),base=c==='C'?w.price:K,dd=Math.max(1,ddiff(T0,exp));return[money(o.p*100*w.n),`${K} strike · ${pct(o.p/base)} · ${pct(o.p/base*365/dd,0)} a year${o.real?'':' · est.'}`]};
  const a=k(thisFri,'C'),b=k(thisFri,'P'),c=k(nextFri,'C'),d=k(nextFri,'P'),e=k(sevenD,'C'),f=k(sevenD,'P'),same=ymd(sevenD)===ymd(nextFri);
  const sd=sevenD.toLocaleDateString(undefined,{weekday:'short'})+' '+fD(sevenD),s7=chOf(w.sym,sevenD);
- return`<section class="band field"><div class="wrap">${panel(w)}</div></section>
+ return`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="card" style="padding:clamp(16px,2.5vw,28px)">${panel(w)}</div></div></section>
  <section class="band"><div class="wrap"><div class="g3">${chainCard(w,thisFri,'This Friday')}${chainCard(w,nextFri,'Next Friday')}${same?'':chainCard(w,sevenD,'7 days out')}</div>
  ${same?'<p class="note">Today is Friday, so 7 days out is next Friday.</p>':s7?'':`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the 7-days-out chain is estimated from today's price and implied volatility for exactly 7 days.</p>`}
  <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>${earnings()}`}
