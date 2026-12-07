@@ -306,7 +306,7 @@ function chainCard(w,exp,title){const ks=kset(w,exp),n=w.n,ch=chOf(w.sym,exp),rx
 function panel(w){const d=L[w.sym]||{},h=d.hist||[],last=h[h.length-1],prev=num(d.prev)||(last&&last.d===ymd(T0)&&h.length>1?h[h.length-2].c:last?.c||0),chg=prev?w.price-prev:0;
  const{H}=book(),own=Math.max(0,H[w.sym]?.sh||0),ccA=Math.floor(own/100),cash=toUSD(num(S.cash)),n=w.n,K=kset(w,thisFri)[2],maxCsp=K?Math.floor(cash/(K*100)):0;
  const c=prem(w,thisFri,'C',K),p=prem(w,thisFri,'P',K),cap1=w.price*100,capN=cap1*n,collN=K*100*n,est=c.src==='est'?' · est.':'';
- const upd=d.at?'Live, updated '+new Date(d.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Price as of '+(w.asof?fD(w.asof):'—');
+ const upd=d.at?quoteLabel(d):'Price as of '+(w.asof?fD(w.asof):'—');
  const csp=cash>=collN?`<span class="good">Ready, cash covers up to ${maxCsp} put contract${maxCsp===1?'':'s'}</span>`:cash>0?`<span class="bad">Short ${money(collN-cash)} for ${n} put${n>1?'s':''} (needs ${money(collN)})</span>`:'<span class="mut">Enter your free cash above</span>';
  const ccm=own>=100*n?`<span class="good">Ready, ${own} shares cover ${ccA} call${ccA===1?'':'s'}</span>`:`<span class="bad">Need ${100*n-own} more shares for ${n} covered call${n>1?'s':''}</span>`;
  const t=(l,v,sub,cls='')=>`<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${sub?`<div class="s">${sub}</div>`:''}</div>`;
@@ -432,11 +432,15 @@ let D=API,liveState='off',liveMsg='',busyF=false,ticker=null,pend=new Set(),trie
 const GHK=KEY+'.gh';
 let gh={};try{gh=JSON.parse(localStorage.getItem(GHK))||{}}catch(e){}
 if(!gh.repo){const h=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),p=location.pathname.split('/').filter(Boolean)[0];if(h)gh.repo=h[1]+'/'+(p&&!p.includes('.')?p:h[1]+'.github.io')}
+function mktOpen(t){try{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));const m=+p.hour*60+ +p.minute;return!['Sat','Sun'].includes(p.weekday)&&m>=570&&m<=975}catch(e){return true}}
+function quoteLabel(d){if(!d?.at)return'';const last=(d.hist||[]).slice(-1)[0]?.d;
+ if(mktOpen(d.at))return'Live, as of '+new Date(d.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+' (15 min delayed)';
+ return'Market closed · '+(last?pd(last).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' close':'last close')}
 function setLive(st,msg=''){liveState=st;liveMsg=msg;drawLive()}
 function drawLive(){const el=$('#live');if(!el)return;let h='';const t=Math.max(0,...Object.values(L).map(x=>num(x?.at)));
  const when=t?new Date(t).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
  if(liveState==='busy')h=`<span class="dot on"></span><span>${esc(liveMsg)}</span>`;
- else if(liveState==='on')h=`<span class="dot on"></span><span>${pend.size?`Adding ${esc([...pend].join(', '))}: prices in about 2 minutes. `:''}Prices as of ${esc(when||'—')}, 15 min delayed, refreshed every 15 min while the market is open.${syncMsg?' · '+esc(syncMsg):gh.token?'':' · Not synced across devices (add GitHub key at the bottom)'}</span><button class="btn sm ghost" data-act="refresh">Refresh</button>`;
+ else if(liveState==='on')h=`<span class="dot on"></span><span>${pend.size?`Adding ${esc([...pend].join(', '))}: prices in about 2 minutes. `:''}${esc(quoteLabel(Object.values(L).filter(x=>x?.at).sort((a,b)=>b.at-a.at)[0])||'Prices as of '+(when||'—'))}. Updates every 15 min while the market is open.${syncMsg?' · '+esc(syncMsg):gh.token?'':' · Not synced across devices (add GitHub key at the bottom)'}</span><button class="btn sm ghost" data-act="refresh">Refresh</button>`;
  else if(liveState==='err')h=`<span class="dot err"></span><span>${esc(liveMsg)}</span><button class="btn sm ghost" data-act="refresh">Try again</button>`;
  else h=`<span class="dot"></span><span>Live prices are off in this copy. Open your Wheelhouse web link for live prices, or type prices on the Chains tab.</span>`;
  el.innerHTML=h}
