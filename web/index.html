@@ -96,6 +96,7 @@ input.set{border-color:var(--good);font-weight:600}
 .inc{font:inherit;font-weight:600;background:none;border:1px dashed transparent;color:var(--ink);border-radius:8px;padding:4px 6px;min-height:44px;cursor:pointer;white-space:nowrap}
 .inc:hover{border-color:var(--line);background:var(--soft)}
 .inc small{display:block;font-weight:400;font-size:12px}
+.chain small.vo{display:block;font-size:11px;color:var(--mut,#8a9);white-space:nowrap;margin-top:3px}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .good{color:var(--good)}.bad{color:var(--bad)}
 .tag.good{background:var(--goodbg)}.tag.bad{background:var(--badbg)}.tag.n{background:var(--soft);color:var(--mut)}
@@ -182,6 +183,7 @@ let FX=1.40,CAD=false;try{FX=+localStorage.getItem('wheelhouse.fx')||1.40;CAD=lo
 const cur=()=>CAD?'C$':'$',toUSD=v=>CAD?v/FX:v;
 const money=(v,dp=0)=>{v=CAD?v*FX:v;return(v<0?'−':'')+cur()+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp})};
 const sgn=v=>(v>0?'+':'')+money(v);
+const kN=v=>{v=num(v);return v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v))};
 const pct=(v,dp=2)=>(v*100).toFixed(dp)+'%';
 const thisFri=fri(T0),nextFri=fri(addD(T0,7)),sevenD=addD(T0,7),lastFri=addD(thisFri,-7),lastMon=addD(lastFri,-4);
 const R_=0.04;
@@ -300,7 +302,8 @@ function chainCard(w,exp,title){const ks=kset(w,exp),n=w.n,ch=chOf(w.sym,exp),rx
  const rows=ks.slice().reverse().map(K=>{const c=prem(w,exp,'C',K),p=prem(w,exp,'P',K),atm=K===ks[2];
   const cell=(c2,o,typ)=>`<button class="inc" data-sell="${typ}|${K}|${ymd(exp)}|${o.p.toFixed(2)}" title="Log this trade in the journal">${money(o.p*100*n)}<small>${pct(o.p/(c2==='C'?w.price:K))}</small></button>`;
   const inp=(c2,o)=>`<input class="${o.src==='you'?'set':o.src==='live'?'lv':''}" type="number" step="0.01" min="0" inputmode="decimal" data-ov="${okey(w.sym,exp,c2,K)}" placeholder="${o.p.toFixed(2)}" value="${o.src==='you'?o.p:''}" aria-label="${c2==='C'?'Call':'Put'} ${K} bid">`;
-  return`<tr class="${atm?'atm':''}"><td class="${K<w.price?'itm':''}">${inp('C',c)}</td><td class="${K<w.price?'itm':''}">${cell('C',c,'CC')}</td><td class="k">${K}<small>${atm?'at the money':(K>w.price?'+':'')+((K/w.price-1)*100).toFixed(1)+'%'}</small></td><td class="${K>w.price?'itm':''}">${cell('P',p,'CSP')}</td><td class="${K>w.price?'itm':''}">${inp('P',p)}</td></tr>`}).join('');
+  const vo=c2=>{const r=ch?.[c2]?.[K];return r&&(r.v!=null||r.oi!=null)?`<small class="vo">vol ${kN(r.v)} · OI ${kN(r.oi)}</small>`:''};
+  return`<tr class="${atm?'atm':''}"><td class="${K<w.price?'itm':''}">${inp('C',c)}${vo('C')}</td><td class="${K<w.price?'itm':''}">${cell('C',c,'CC')}</td><td class="k">${K}<small>${atm?'at the money':(K>w.price?'+':'')+((K/w.price-1)*100).toFixed(1)+'%'}</small></td><td class="${K>w.price?'itm':''}">${cell('P',p,'CSP')}</td><td class="${K>w.price?'itm':''}">${inp('P',p)}${vo('P')}</td></tr>`}).join('');
  return`<div class="card"><div class="ch"><h2>${esc(title)}: ${esc(rx.toLocaleDateString(undefined,{weekday:'short'}))} ${esc(fD(rx))}</h2><span class="mut">${dd} day${dd===1?'':'s'} · ${n} contract${n>1?'s':''} · ${ch?'<span class="good">live bids</span>':'estimates'}</span></div>
  <div class="scroll"><table class="chain"><thead><tr><th>Call bid</th><th>Call income</th><th class="k">Strike</th><th>Put income</th><th>Put bid</th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
 
@@ -312,7 +315,7 @@ function panel(w){const d=L[w.sym]||{},h=d.hist||[],last=h[h.length-1],prev=num(
  const ccm=own>=100*n?`<span class="good">Ready, ${own} shares cover ${ccA} call${ccA===1?'':'s'}</span>`:`<span class="bad">Need ${100*n-own} more shares for ${n} covered call${n>1?'s':''}</span>`;
  const t=(l,v,sub,cls='')=>`<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${sub?`<div class="s">${sub}</div>`:''}</div>`;
  return`<div class="row"><h1>${esc(w.sym)} <span class="num">${money(w.price,2)}</span>${prev?` <span class="${chg<0?'bad':'good'}" style="font-size:20px;white-space:nowrap">${chg<0?'−':'+'}${Math.abs(chg).toFixed(2)} (${chg<0?'−':'+'}${Math.abs(chg/prev*100).toFixed(2)}%)</span>`:''}</h1><span class="mut">${esc(upd)}</span></div>
- <p class="mut" style="margin:6px 0 0">IV ${w.iv}%${num(d.lo)&&num(d.hi)?` · Day range ${money(num(d.lo),2)} – ${money(num(d.hi),2)}`:''}${prev?` · Previous close ${money(prev,2)}`:''}</p>
+ <p class="mut" style="margin:6px 0 0">IV ${w.iv}%${num(d.vol)?` · Volume ${kN(d.vol)}${num(d.avol)?` (avg ${kN(d.avol)}${d.vol>1.5*d.avol?', <span class="good">heavy</span>':d.vol<0.5*d.avol?', light':''})`:''}`:''}${num(d.lo)&&num(d.hi)?` · Day range ${money(num(d.lo),2)} – ${money(num(d.hi),2)}`:''}${prev?` · Previous close ${money(prev,2)}`:''}</p>
  <div class="stp" style="margin-top:16px"><span class="lbl" style="margin:0 6px 0 0">Contracts to sell</span><button class="btn ghost sm" data-nstep="-1" aria-label="Fewer contracts">−</button><input data-w="n" type="number" min="1" step="1" inputmode="numeric" value="${n}" aria-label="Contracts"><button class="btn ghost sm" data-nstep="1" aria-label="More contracts">+</button>
   ${[1,2,5,10,20].map(x=>`<button class="btn ghost sm ${n===x?'on':''}" data-nset="${x}">${x}x</button>`).join('')}<span class="mut" style="font-size:14px">= ${100*n} shares</span></div>
  <div class="kpis kp3">
@@ -421,8 +424,8 @@ function vResearch(){const exp=S.xp==='this'?thisFri:S.xp==='seven'?sevenD:nextF
   <button class="btn" data-act="scan" ${D?'':'disabled'}>Scan ${S.scanList.length} stocks</button>
   <span class="mut">${scanAge?'Last scan '+esc(scanAge):'Not scanned yet'}${D?'':' · needs live prices'}</span></div>
  </div></section>
- <section class="band"><div class="wrap">${list.length?`<div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">Symbol</th><th>Price</th><th>ATM strike</th><th>Call bid</th><th class="l" style="min-width:160px">Call yield</th><th>Put bid</th><th>Put yield</th><th>Capital / contract</th><th>Source</th></tr></thead><tbody>
- ${list.map((r,i)=>`<tr><td class="l">${i+1}</td><td class="l"><b>${esc(r.sym)}</b> ${r.mine?'<span class="tag n">watching</span>':`<button class="btn sm ghost" data-watch="${esc(r.sym)}">Watch</button>`}</td><td>${money(r.price,2)}</td><td>${r.K}</td><td>${money(r.c,2)}</td><td class="l"><div class="hb" style="grid-template-columns:minmax(60px,1fr) 56px;border:0;padding:0"><div class="t"><i style="width:${(r.cy/m*100).toFixed(1)}%"></i></div><span>${pct(r.cy)}</span></div></td><td>${r.p>0?money(r.p,2):'—'}</td><td>${r.py?pct(r.py):'—'}</td><td>${money(r.price*100)}</td><td>${r.src==='est'?'<span class="tag n">Estimate</span>':r.src==='you'?'<span class="tag good">Your price</span>':'<span class="tag good">Live</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Press Scan to rank popular stocks, or add symbols to your watchlist above.</div>'}
+ <section class="band"><div class="wrap">${list.length?`<div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">Symbol</th><th>Price</th><th>ATM strike</th><th>Call bid</th><th class="l" style="min-width:160px">Call yield</th><th>Put bid</th><th>Put yield</th><th>Capital / contract</th><th>Volume</th><th>Source</th></tr></thead><tbody>
+ ${list.map((r,i)=>`<tr><td class="l">${i+1}</td><td class="l"><b>${esc(r.sym)}</b> ${r.mine?'<span class="tag n">watching</span>':`<button class="btn sm ghost" data-watch="${esc(r.sym)}">Watch</button>`}</td><td>${money(r.price,2)}</td><td>${r.K}</td><td>${money(r.c,2)}</td><td class="l"><div class="hb" style="grid-template-columns:minmax(60px,1fr) 56px;border:0;padding:0"><div class="t"><i style="width:${(r.cy/m*100).toFixed(1)}%"></i></div><span>${pct(r.cy)}</span></div></td><td>${r.p>0?money(r.p,2):'—'}</td><td>${r.py?pct(r.py):'—'}</td><td>${money(r.price*100)}</td><td>${num(L[r.sym]?.vol)?kN(L[r.sym].vol):'—'}</td><td>${r.src==='est'?'<span class="tag n">Estimate</span>':r.src==='you'?'<span class="tag good">Your price</span>':'<span class="tag good">Live</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Press Scan to rank popular stocks, or add symbols to your watchlist above.</div>'}
  <p class="note">High premium often means high risk (earnings, news, falling stock): check the calendar and chart before selling. Premiums are bids, or the last trade when markets are closed.</p>
  <details><summary>Edit the scan list</summary><textarea id="scanlist" aria-label="Symbols to scan">${esc(S.scanList.join(', '))}</textarea><p class="note">Separate symbols with commas or spaces. Up to 60.</p></details>
  </div></section>`}
@@ -452,7 +455,7 @@ async function fetchSym(sym){let r,j;
  const ex=j.exps&&typeof j.exps==='object'?j.exps:{},exps=Object.keys(ex).filter(dt).sort(),ch={};
  for(const[tg,tol]of[[thisFri,4],[nextFri,4],[sevenD,0.5]]){if(ch[ymd(tg)])continue;let best=null,bd=tol;for(const s of exps){const df=Math.abs(ddiff(tg,pd(s)));if(df<bd){bd=df;best=s}}
   if(best)ch[ymd(tg)]={exp:best,C:ex[best]?.C||{},P:ex[best]?.P||{}}}
- return{at:num(j.at)||Date.now(),price:num(j.price),prev:num(j.prev),hi:num(j.hi),lo:num(j.lo),hist:(Array.isArray(j.hist)?j.hist:[]).filter(h=>dt(h?.d)).map(h=>({d:h.d,o:num(h.o),c:num(h.c)})),ch}}
+ return{at:num(j.at)||Date.now(),price:num(j.price),prev:num(j.prev),hi:num(j.hi),lo:num(j.lo),vol:num(j.vol),avol:num(j.avol),hist:(Array.isArray(j.hist)?j.hist:[]).filter(h=>dt(h?.d)).map(h=>({d:h.d,o:num(h.o),c:num(h.c)})),ch}}
 /* adds symbols to symbols.txt / scan.txt in the repo, which starts a new price run */
 async function ghAdd(file,syms){if(!gh.token||!gh.repo)throw new Error('nokey');
  const u=`https://api.github.com/repos/${gh.repo}/contents/${file}`,hd={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};

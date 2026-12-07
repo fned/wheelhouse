@@ -31,9 +31,9 @@ for sym in syms:
     try:
         t = yf.Ticker(sym)
         h = t.history(period='1mo', interval='1d', auto_adjust=False)
-        hist = [{'d': idx.strftime('%Y-%m-%d'), 'o': round(num(r['Open']), 4), 'c': round(num(r['Close']), 4)}
+        hist = [{'d': idx.strftime('%Y-%m-%d'), 'o': round(num(r['Open']), 4), 'c': round(num(r['Close']), 4), 'v': int(num(r.get('Volume')))}
                 for idx, r in h.iterrows() if num(r['Close']) > 0]
-        price = prev = hi = lo = 0.0
+        price = prev = hi = lo = vol = avol = 0.0
         try:
             fi = t.fast_info
             price = num(fi['last_price'])
@@ -42,6 +42,15 @@ for sym in syms:
             lo = num(fi['day_low'])
         except Exception:
             pass
+        try:
+            vol = num(fi['last_volume'])
+            avol = num(fi['three_month_average_volume'])
+        except Exception:
+            pass
+        if not vol and hist:
+            vol = hist[-1]['v']
+        if not avol and hist:
+            avol = sum(x['v'] for x in hist) / len(hist)
         if not price and hist:
             price = hist[-1]['c']
         if not price:
@@ -62,13 +71,15 @@ for sym in syms:
                             continue
                         key = ('%g' % k)
                         ex[side][key] = {'b': num(r.get('bid')), 'a': num(r.get('ask')),
-                                         'l': num(r.get('lastPrice')), 'iv': round(num(r.get('impliedVolatility')), 4)}
+                                         'l': num(r.get('lastPrice')), 'iv': round(num(r.get('impliedVolatility')), 4),
+                                         'v': int(num(r.get('volume'))), 'oi': int(num(r.get('openInterest')))}
                 exps[e] = ex
                 time.sleep(0.3)
         except Exception as err:
             print(sym, 'options failed:', err)
         with open(f'site/data/{sym}.json', 'w') as f:
             json.dump({'sym': sym, 'at': int(time.time() * 1000), 'price': round(price, 4), 'prev': round(prev, 4), 'hi': round(hi, 4), 'lo': round(lo, 4),
+                       'vol': int(vol), 'avol': int(avol),
                        'hist': hist[-25:], 'exps': exps}, f, separators=(',', ':'))
         ok.append(sym)
         time.sleep(0.5)
