@@ -248,6 +248,7 @@ let L={};try{L=JSON.parse(localStorage.getItem(KEY+'.live'))||{}}catch(e){}
 const saveL=()=>{try{localStorage.setItem(KEY+'.live',JSON.stringify(L))}catch(e){}};
 const bidOf=x=>x?(num(x.b)>0?num(x.b):num(x.l)):0;
 const chOf=(sym,exp)=>L[sym]?.ch?.[ymd(exp)];
+const realExp=(w,exp)=>{const e=chOf(w.sym,exp)?.exp;return e?pd(e):exp};
 function prem(w,exp,c,K,S0=w.price,from=T0,iv=w.iv){const ov=S.ov[okey(w.sym,exp,c,K)];if(ov!=null)return{p:ov,real:true,src:'you'};
  if(from===T0){const v=bidOf(chOf(w.sym,exp)?.[c]?.[K]);if(v>0)return{p:v,real:true,src:'live'}}
  const T=Math.max(ddiff(from,exp)+0.3,0.3)/365;return{p:bs(c,S0,K,T,iv/100),real:false,src:'est'}}
@@ -336,10 +337,10 @@ function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="e
  const a=k(thisFri,'C'),b=k(thisFri,'P'),c=k(nextFri,'C'),d=k(nextFri,'P'),e=k(sevenD,'C'),f=k(sevenD,'P'),same=ymd(sevenD)===ymd(nextFri);
  const sd=sevenD.toLocaleDateString(undefined,{weekday:'short'})+' '+fD(sevenD),s7=chOf(w.sym,sevenD);
  return`<section class="band field"><div class="wrap">${panel(w)}</div></section>
- <section class="band"><div class="wrap"><div class="g3">${chainCard(w,thisFri,'This Friday')}${chainCard(w,nextFri,'Next Friday')}${same?'':chainCard(w,sevenD,'7 days out')}</div>
- ${same?'<p class="note">Today is Friday, so 7 days out is next Friday.</p>':s7?'':`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the 7-days-out chain is estimated from today's price and implied volatility for exactly 7 days.</p>`}
+ <section class="band"><div class="wrap"><div class="g3">${chainCard(w,thisFri,'This Friday')}${chainCard(w,nextFri,'Next Friday')}${same?'':chainCard(w,sevenD,s7&&s7.exp!==ymd(sevenD)?'Next chain after 7 days':'7 days out')}</div>
+ ${same?'<p class="note">Today is Friday, so 7 days out is next Friday.</p>':s7?(s7.exp!==ymd(sevenD)?`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the third chain shows the next listed expiry after that.</p>`:''):`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the 7-days-out chain is estimated from today's price and implied volatility for exactly 7 days.</p>`}
  <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>${earnings()}`}
-function earnings(){const w=W();if(!w||!(w.price>0))return'';const ks=kset(w,sevenD),n=w.n,dd=Math.max(1,ddiff(T0,sevenD)),f=7/dd,M=52/12;
+function earnings(){const w=W();if(!w||!(w.price>0))return'';const ks=kset(w,sevenD),n=w.n,dd=Math.max(1,ddiff(T0,realExp(w,sevenD))),f=7/dd,M=52/12;
  const tv=(c,K)=>Math.max(0,prem(w,sevenD,c,K).p-Math.max(0,c==='C'?w.price-K:K-w.price))*100*n*f;
  const row=K=>{const c=tv('C',K),p=tv('P',K),atm=K===ks[2];
   const cell=v=>`<td>${money(v)}</td><td>${money(v*2)}</td><td><b>${money(v*M)}</b></td>`;
@@ -454,6 +455,7 @@ async function fetchSym(sym){let r,j;
  try{j=await r.json()}catch(e){throw new Error('Price file is unreadable.')}
  const ex=j.exps&&typeof j.exps==='object'?j.exps:{},exps=Object.keys(ex).filter(dt).sort(),ch={};
  for(const[tg,tol]of[[thisFri,4],[nextFri,4],[sevenD,0.5]]){if(ch[ymd(tg)])continue;let best=null,bd=tol;for(const s of exps){const df=Math.abs(ddiff(tg,pd(s)));if(df<bd){bd=df;best=s}}
+  if(tg===sevenD&&!best){const nf=ch[ymd(nextFri)]?.exp;best=exps.find(s=>ddiff(sevenD,pd(s))>0&&s!==nf)||null}
   if(best)ch[ymd(tg)]={exp:best,C:ex[best]?.C||{},P:ex[best]?.P||{}}}
  return{at:num(j.at)||Date.now(),price:num(j.price),prev:num(j.prev),hi:num(j.hi),lo:num(j.lo),vol:num(j.vol),avol:num(j.avol),hist:(Array.isArray(j.hist)?j.hist:[]).filter(h=>dt(h?.d)).map(h=>({d:h.d,o:num(h.o),c:num(h.c)})),ch}}
 /* adds symbols to symbols.txt / scan.txt in the repo, which starts a new price run */
