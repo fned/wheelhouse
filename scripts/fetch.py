@@ -20,6 +20,7 @@ def num(v):
     except Exception:
         return 0.0
 
+watch = set(read_list('symbols.txt'))
 syms = list(dict.fromkeys(read_list('symbols.txt') + read_list('scan.txt')))[:120]
 shutil.rmtree('site', ignore_errors=True)
 shutil.copytree('web', 'site')
@@ -60,7 +61,7 @@ for sym in syms:
         try:
             for e in t.options:
                 ed = datetime.strptime(e, '%Y-%m-%d').date()
-                if ed < today or ed > today + timedelta(days=24):
+                if ed < today or ed > today + timedelta(days=60 if sym in watch else 24):
                     continue
                 oc = t.option_chain(e)
                 ex = {'C': {}, 'P': {}}
