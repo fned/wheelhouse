@@ -223,7 +223,7 @@ const setSync=t=>{$('#sync').textContent=t};
 async function push(){if(!db)return;if(busy){again=true;return}busy=true;
  try{await db.doc(`data/users/${uid}/wheel`).set({json:JSON.stringify(S),ts:S.ts});setSync('Saved to your Claude account')}catch(e){setSync('Saved on this device only')}
  busy=false;if(again){again=false;push()}}
-function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(dbT);dbT=setTimeout(push,800)}
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(dbT);dbT=setTimeout(push,800);try{cloudQueue()}catch(e){}}
 (async()=>{try{if(typeof window.claude?.use!=='function')return;
  const[u,d]=await Promise.all([claude.use('user'),claude.use('db')]);if(!u||!d)return;
  const id=await u.id();if(!id)return;uid=String(id);db=d;
@@ -430,7 +430,7 @@ function setLive(st,msg=''){liveState=st;liveMsg=msg;drawLive()}
 function drawLive(){const el=$('#live');if(!el)return;let h='';const t=Math.max(0,...Object.values(L).map(x=>num(x?.at)));
  const when=t?new Date(t).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
  if(liveState==='busy')h=`<span class="dot on"></span><span>${esc(liveMsg)}</span>`;
- else if(liveState==='on')h=`<span class="dot on"></span><span>${pend.size?`Adding ${esc([...pend].join(', '))}: prices in about 2 minutes. `:''}Prices as of ${esc(when||'—')}, 15 min delayed, refreshed every 15 min while the market is open.</span><button class="btn sm ghost" data-act="refresh">Refresh</button>`;
+ else if(liveState==='on')h=`<span class="dot on"></span><span>${pend.size?`Adding ${esc([...pend].join(', '))}: prices in about 2 minutes. `:''}Prices as of ${esc(when||'—')}, 15 min delayed, refreshed every 15 min while the market is open.${syncMsg?' · '+esc(syncMsg):gh.token?'':' · Not synced across devices (add GitHub key at the bottom)'}</span><button class="btn sm ghost" data-act="refresh">Refresh</button>`;
  else if(liveState==='err')h=`<span class="dot err"></span><span>${esc(liveMsg)}</span><button class="btn sm ghost" data-act="refresh">Try again</button>`;
  else h=`<span class="dot"></span><span>Live prices are off in this copy. Open your Wheelhouse web link for live prices, or type prices on the Chains tab.</span>`;
  el.innerHTML=h}
@@ -451,6 +451,30 @@ async function ghAdd(file,syms){if(!gh.token||!gh.repo)throw new Error('nokey');
  const all=[...new Set([...cur,...syms])];if(all.length===cur.length&&sha)return false;
  const p=await fetch(u,{method:'PUT',headers:hd,body:JSON.stringify({message:`Add ${syms.join(', ')} to ${file}`,content:btoa(all.join(' ')+'\n'),...(sha?{sha}:{})})});
  if(!p.ok)throw new Error(p.status===401||p.status===403||p.status===404?'Your GitHub key was refused. It needs Contents: read and write on this repo.':`GitHub error ${p.status}`);return true}
+/* ---------- sync across devices: state.json in the private repo <owner>/wheelhouse-data ---------- */
+let cloudSha=null,cloudT=null,cloudBusy=false,cloudAgain=false,syncMsg='';
+const dataRepo=()=>gh.data||(gh.repo?gh.repo.split('/')[0]+'/wheelhouse-data':'');
+const b64e=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+function cloudStatus(t){syncMsg=t;setSync(t);drawLive()}
+const ghH=()=>({Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'});
+async function cloudPull(){if(!gh.token||!dataRepo())return;
+ try{const r=await fetch(`https://api.github.com/repos/${dataRepo()}/contents/state.json?t=${Date.now()}`,{headers:ghH(),cache:'no-store'});
+  if(r.status===404){cloudSha=null;return cloudPush()}
+  if(!r.ok)return cloudStatus(r.status===401||r.status===403?'Sync off: GitHub key refused (needs wheelhouse-data access)':'Sync error '+r.status);
+  const j=await r.json();cloudSha=j.sha;const remote=JSON.parse(b64d(j.content||''));
+  if(num(remote.ts)>num(S.ts)){const keep=S.draft;S=norm(remote);S.ts=num(remote.ts);S.draft=keep;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();cloudStatus('Synced')}
+  else if(num(S.ts)>num(remote.ts))cloudPush();else cloudStatus('Synced')}catch(e){cloudStatus('Sync paused (offline?)')}}
+async function cloudPush(){if(!gh.token||!dataRepo())return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
+ try{const body={...S,draft:null};const put=()=>fetch(`https://api.github.com/repos/${dataRepo()}/contents/state.json`,{method:'PUT',headers:ghH(),body:JSON.stringify({message:'Sync '+new Date().toISOString(),content:b64e(JSON.stringify(body)),...(cloudSha?{sha:cloudSha}:{})})});
+  let r=await put();
+  if(r.status===409||r.status===422){const g=await fetch(`https://api.github.com/repos/${dataRepo()}/contents/state.json?t=${Date.now()}`,{headers:ghH(),cache:'no-store'});if(g.ok){const j=await g.json();cloudSha=j.sha;const remote=JSON.parse(b64d(j.content||''));if(num(remote.ts)>num(S.ts)){S=norm(remote);S.ts=num(remote.ts);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();cloudBusy=false;return cloudStatus('Synced')}}r=await put()}
+  if(r.ok){cloudSha=(await r.json()).content?.sha||cloudSha;cloudStatus('Synced '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))}
+  else cloudStatus(r.status===401||r.status===403||r.status===404?'Sync off: GitHub key needs Contents read/write on wheelhouse-data':'Sync error '+r.status)}
+ catch(e){cloudStatus('Sync paused (offline?)')}
+ cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudPush()}}
+function cloudQueue(){if(!gh.token)return;clearTimeout(cloudT);cloudT=setTimeout(cloudPush,2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudPull();else if(cloudT){clearTimeout(cloudT);cloudPush()}});
 function poll(){clearTimeout(pollT);if(!pend.size)return;if(++tries>12){setLive('err',`Still waiting for ${[...pend].join(', ')}. Check the Actions tab in your repo.`);return}pollT=setTimeout(()=>refresh([...pend],true),40000)}
 function nearK(ks,p){let K=ks[0];for(const k of ks)if(Math.abs(k-p)<Math.abs(K-p))K=k;return K}
 function apply(sym,d){L[sym]=d;const w=S.watch.find(x=>x.sym===sym);if(!w||!(d.price>0))return;w.price=+d.price.toFixed(2);w.asof=ymd(T0);
@@ -472,11 +496,11 @@ async function runScan(){if(!D||busyF)return;busyF=true;const rows=[],syms=S.sca
 async function syncWatch(){try{const r=await fetch('data/watch.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();let add=false;
  for(const x of(Array.isArray(j.syms)?j.syms:[]).map(sy).filter(Boolean))if(!S.watch.find(w=>w.sym===x)&&!S.hidden.includes(x)){S.watch.push({sym:x,price:0,iv:35,step:1,n:1,asof:''});add=true}
  if(add){save();render()}}catch(e){}}
-async function startLive(){setLive('on');await syncWatch();refresh();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
+async function startLive(){setLive('on');await cloudPull();await syncWatch();refresh();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
 document.addEventListener('visibilitychange',()=>{if(API&&document.visibilityState==='visible'&&Date.now()-Math.max(0,...Object.values(L).map(x=>num(x?.at)))>600000)refresh(null,true)});
-function ghForm(){return`<details><summary>Add symbols from this app (one-time GitHub key)</summary>
- <p class="note">New symbols need to be added to your price list on GitHub. Make a key once and Wheelhouse does it for you:</p>
- <ol class="note"><li>Open <a href="https://github.com/settings/personal-access-tokens/new">GitHub, new fine-grained token</a>.</li><li>Repository access: Only select repositories, pick your Wheelhouse repo.</li><li>Permissions: Contents, Read and write. Expiration: up to a year.</li><li>Generate, copy and paste it here. It's stored only on this device.</li></ol>
+function ghForm(){return`<details><summary>Sync across devices and add symbols (one-time GitHub key per device)</summary>
+ <p class="note">With a key, your watchlist, journal, research and settings are saved to your private repo <b>wheelhouse-data</b> and appear on every device where you enter the same key. New symbols also get added to the price list.</p>
+ <ol class="note"><li>Open <a href="https://github.com/settings/personal-access-tokens/new">GitHub, new fine-grained token</a>.</li><li>Repository access: Only select repositories, pick <b>wheelhouse</b> and <b>wheelhouse-data</b>.</li><li>Permissions: Contents, Read and write. Expiration: up to a year.</li><li>Generate, copy and paste it here. It's stored only on this device; paste the same key on your other devices (Safari, home-screen app, computer).</li></ol>
  <div class="params" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><label>Repository<input id="ghrepo" value="${esc(gh.repo||'')}" placeholder="yourname/wheelhouse" autocapitalize="off"></label><label>GitHub key<input id="ghtok" type="password" value="${gh.token?'••••••••':''}" placeholder="github_pat_…" autocapitalize="off" autocomplete="off"></label></div>
  <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost" data-act="ghsave">Save key</button><span id="ghmsg" class="mut">${gh.token?'Key saved on this device.':''}</span></div></details>`}
 $('#ghbox').innerHTML=ghForm();
@@ -597,7 +621,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(ds.mark){const t=S.trades.find(x=>x.id===ds.mark);if(t){t.status='Expired';t.cdate=t.exp}save();render()}
  else if(ds.act==='cancel'){S.draft=null;render()}
  else if(ds.act==='refresh')refresh();
- else if(ds.act==='ghsave'){const r=$('#ghrepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/[^\w.\-\/]/g,''),t=$('#ghtok').value.trim();if(/^[\w.\-]+\/[\w.\-]+$/.test(r))gh.repo=r;if(t&&!t.startsWith('•'))gh.token=t.replace(/[^\w]/g,'');try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}$('#ghmsg').textContent=gh.token?'Key saved on this device.':'Paste a key first.';if(gh.token)refresh()}
+ else if(ds.act==='ghsave'){const r=$('#ghrepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/[^\w.\-\/]/g,''),t=$('#ghtok').value.trim();if(/^[\w.\-]+\/[\w.\-]+$/.test(r))gh.repo=r;if(t&&!t.startsWith('•'))gh.token=t.replace(/[^\w]/g,'');try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}$('#ghmsg').textContent=gh.token?'Key saved on this device. Syncing…':'Paste a key first.';if(gh.token){cloudPull().then(()=>refresh())}}
  else if(ds.act==='scan')runScan();
  else if(ds.watch){const s=sy(ds.watch);if(s&&!S.watch.find(w=>w.sym===s)){S.watch.push({sym:s,price:0,iv:35,step:1,n:1,asof:''});save();render();refresh([s])}}
  else if(ds.act==='clearSamples'){S.trades=S.trades.filter(t=>!t.sample);save();render()}
