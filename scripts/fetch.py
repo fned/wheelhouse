@@ -75,6 +75,13 @@ for sym in syms:
     except Exception as err:
         print(sym, 'failed:', err)
 
+try:
+    fx = num(yf.Ticker('CAD=X').fast_info['last_price'])
+    if 1 < fx < 2:
+        with open('site/data/fx.json', 'w') as f:
+            json.dump({'usdcad': round(fx, 5), 'at': int(time.time() * 1000)}, f)
+except Exception as err:
+    print('fx failed:', err)
 with open('site/data/watch.json', 'w') as f:
     json.dump({'syms': read_list('symbols.txt')}, f)
 with open('site/data/index.json', 'w') as f:

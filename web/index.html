@@ -46,6 +46,7 @@ nav{display:flex;gap:4px;overflow-x:auto}
 nav a{flex:none;padding:10px 14px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;min-height:44px}
 nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
 nav a:hover:not([aria-current]){background:var(--soft)}
+.ccy{flex:none}.ccy button{min-height:34px;padding:4px 10px;font-size:14px}
 .sync{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
 .strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);max-width:1240px;margin:0 auto}
 .chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden}
@@ -66,6 +67,8 @@ form.add input{width:auto;flex:1 1 90px;max-width:130px}
 label{display:block;font-size:13px;font-weight:500}
 label input,label select,label textarea{margin-top:4px}
 .field input{background:light-dark(#ffffffcc,#0a0a0a);border-color:transparent}
+.field .card input,.field .card select,.field .card textarea{background:var(--bg);border-color:var(--line)}
+@media(max-width:1200px){.sync{display:none}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:18px}
 .field .kpis{background:light-dark(#0b0b0b22,#b8f5d033);border-color:transparent}
 .kpi{background:var(--bg);padding:14px 16px}
@@ -118,7 +121,7 @@ input.set{border-color:var(--good);font-weight:600}
 footer{border-top:1px solid var(--line);margin-top:24px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:13px}
-@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}.jform{grid-template-columns:repeat(2,minmax(0,1fr))}.jform .w2{grid-column:span 2}.sync{display:none}}
+@media(max-width:900px){.ccy{margin-left:auto}.g2{grid-template-columns:minmax(0,1fr)}.jform{grid-template-columns:repeat(2,minmax(0,1fr))}.jform .w2{grid-column:span 2}.sync{display:none}}
 @media(max-width:600px){.params{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict{grid-template-columns:minmax(0,1fr)}.bar{flex-wrap:wrap;gap:6px}
  .card{padding:10px}.chain td,.chain th{padding:4px 2px}.chain th{white-space:normal;font-size:11px}.chain input{max-width:62px;font-size:16px;padding:6px 2px}.inc{padding:4px 2px;font-size:14px}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
@@ -145,7 +148,7 @@ input.lv::placeholder{color:var(--ink);opacity:1;font-weight:600}
  <div class="bar"><span class="brand">Wheelhouse</span>
   <nav id="tabs" aria-label="Sections">
    <a href="#chains">Chains</a><a href="#backcheck">Back-check</a><a href="#plan">Plan</a><a href="#research">Research</a><a href="#journal">Journal</a><a href="#portfolio">Portfolio</a><a href="#reports">Reports</a>
-  </nav><span class="sync" id="sync">Saved on this device</span></div>
+  </nav><span class="sync" id="sync">Saved on this device</span><div class="seg ccy" role="group" aria-label="Currency"><button data-ccy="USD">USD</button><button data-ccy="CAD">CAD</button></div></div>
 </header>
 <div class="strip" id="strip"></div>
 <div class="live" id="live" aria-live="polite"></div>
@@ -173,7 +176,9 @@ const mon=d=>addD(d,-((d.getDay()+6)%7));
 const T0=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())})();
 const ddiff=(a,b)=>Math.round((b-a)/864e5);
 const fD=d=>(typeof d==='string'?pd(d):d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-const money=(v,dp=0)=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
+let FX=1.40,CAD=false;try{FX=+localStorage.getItem('wheelhouse.fx')||1.40;CAD=localStorage.getItem('wheelhouse.ccy')==='CAD'}catch(e){}
+const cur=()=>CAD?'C$':'$',toUSD=v=>CAD?v/FX:v;
+const money=(v,dp=0)=>{v=CAD?v*FX:v;return(v<0?'−':'')+cur()+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp})};
 const sgn=v=>(v>0?'+':'')+money(v);
 const pct=(v,dp=2)=>(v*100).toFixed(dp)+'%';
 const thisFri=fri(T0),nextFri=fri(addD(T0,7)),sevenD=addD(T0,7),lastFri=addD(thisFri,-7),lastMon=addD(lastFri,-4);
@@ -262,7 +267,7 @@ function book(){const ev=[];
 /* ---------- charts ---------- */
 const ro=new ResizeObserver(es=>{for(const e of es)e.target._draw&&e.target._draw()});
 function fig(el,fn){if(!el)return;el._draw=()=>fn(el.querySelector('svg'),el.clientWidth,el.clientHeight);ro.observe(el);el._draw()}
-const cmp=v=>{const a=Math.abs(v);return(v<0?'−':'')+'$'+(a>=1e3?(a/1e3).toFixed(a>=1e4?0:1)+'k':a.toFixed(0))};
+const cmp=v=>{v=CAD?v*FX:v;const a=Math.abs(v);return(v<0?'−':'')+cur()+(a>=1e3?(a/1e3).toFixed(a>=1e4?0:1)+'k':a.toFixed(0))};
 function bars(svg,Wd,Hd,data){if(!Wd||!data.length){svg.innerHTML='';return}
  const pl=48,pr=6,pt=12,pb=26,mx=Math.max(0,...data.map(d=>d.v)),mn=Math.min(0,...data.map(d=>d.v)),rg=(mx-mn)||1;
  const y=v=>pt+(mx-v)/rg*(Hd-pt-pb),bw=(Wd-pl-pr)/data.length,every=Math.ceil(56/bw);
@@ -298,7 +303,7 @@ function chainCard(w,exp,title){const ks=kset(w,exp),n=w.n,ch=chOf(w.sym,exp),rx
  <div class="scroll"><table class="chain"><thead><tr><th>Call bid</th><th>Call income</th><th class="k">Strike</th><th>Put income</th><th>Put bid</th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
 
 function panel(w){const d=L[w.sym]||{},h=d.hist||[],last=h[h.length-1],prev=num(d.prev)||(last&&last.d===ymd(T0)&&h.length>1?h[h.length-2].c:last?.c||0),chg=prev?w.price-prev:0;
- const{H}=book(),own=Math.max(0,H[w.sym]?.sh||0),ccA=Math.floor(own/100),cash=num(S.cash),n=w.n,K=kset(w,thisFri)[2],maxCsp=K?Math.floor(cash/(K*100)):0;
+ const{H}=book(),own=Math.max(0,H[w.sym]?.sh||0),ccA=Math.floor(own/100),cash=toUSD(num(S.cash)),n=w.n,K=kset(w,thisFri)[2],maxCsp=K?Math.floor(cash/(K*100)):0;
  const c=prem(w,thisFri,'C',K),p=prem(w,thisFri,'P',K),cap1=w.price*100,capN=cap1*n,collN=K*100*n,est=c.src==='est'?' · est.':'';
  const upd=d.at?'Live, updated '+new Date(d.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Price as of '+(w.asof?fD(w.asof):'—');
  const csp=cash>=collN?`<span class="good">Ready, cash covers up to ${maxCsp} put contract${maxCsp===1?'':'s'}</span>`:cash>0?`<span class="bad">Short ${money(collN-cash)} for ${n} put${n>1?'s':''} (needs ${money(collN)})</span>`:'<span class="mut">Enter your free cash above</span>';
@@ -313,7 +318,7 @@ function panel(w){const d=L[w.sym]||{},h=d.hist||[],last=h[h.length-1],prev=num(
   ${t(`Capital for ${n} contract${n>1?'s':''}`,money(capN),`puts need ${money(collN)} cash at the ${K} strike`)}
   ${t(`1-contract profit, ATM ${K} this Fri`,pct(c.p/w.price),`call ${money(c.p*100)} · put ${pct(p.p/K)} (${money(p.p*100)})${est}`,'good')}
   ${t('Shares owned',`${own}`,`${ccA} covered call${ccA===1?'':'s'} available`)}
-  <div class="kpi"><div class="l">Free cash</div><input class="cashin" data-cash type="number" min="0" step="100" inputmode="decimal" value="${cash||''}" placeholder="Enter $" aria-label="Free cash"><div class="s">covers ${maxCsp} cash-secured put${maxCsp===1?'':'s'}</div></div>
+  <div class="kpi"><div class="l">Free cash (${CAD?'CAD':'USD'})</div><input class="cashin" data-cash type="number" min="0" step="100" inputmode="decimal" value="${num(S.cash)||''}" placeholder="Enter $" aria-label="Free cash"><div class="s">covers ${maxCsp} cash-secured put${maxCsp===1?'':'s'}</div></div>
   <div class="kpi"><div class="l">Buying power for ${n} contract${n>1?'s':''}</div><div class="s bp">Puts: ${csp}<br>Calls: ${ccm}</div></div>
  </div>
  <details class="adj"><summary>Adjust price, IV or strike step</summary><div class="params">
@@ -370,7 +375,7 @@ function planCalc(w,P){const exp=P.basis==='this'?thisFri:P.basis==='next'?nextF
  const ch=chOf(w.sym,exp),rx=ch?.exp?pd(ch.exp):exp,dd=Math.max(1,ddiff(T0,rx)),o=prem(w,exp,c,K),intr=Math.max(0,c==='C'?w.price-K:K-w.price);
  const wk=Math.max(0,o.p-intr)*100*7/dd,cap=(c==='C'?w.price:K)*100;return{K,rx,dd,p:o.p,src:o.src,wk,cap,r:cap?wk/cap:0}}
 function vPlan(){const w=W(),P=S.plan;if(!w||!(w.price>0))return vChains();
- const x=planCalc(w,P),M=52/12,amt=num(P.amt),goal=num(P.goal);
+ const x=planCalc(w,P),M=52/12,amt=toUSD(num(P.amt)),goal=toUSD(num(P.goal)),rawA=num(P.amt),rawG=num(P.goal);
  const nA=x.cap?Math.floor(amt/x.cap):0,nG=x.wk>0?Math.ceil(goal/x.wk):0;
  const offs=[[2,'2 strikes above'],[1,'1 strike above'],[0,'At the money'],[-1,'1 strike below'],[-2,'2 strikes below']];
  const ks=kset(w,P.basis==='this'?thisFri:P.basis==='next'?nextFri:sevenD);
@@ -386,10 +391,10 @@ function vPlan(){const w=W(),P=S.plan;if(!w||!(w.price>0))return vChains();
  <div class="kpis">${kpi('Money needed per contract',money(x.cap),P.strat==='CC'?`100 shares × ${money(w.price,2)}`:`100 × ${x.K} strike`)}${kpi('Profit per contract, per week',money(x.wk),`premium ${money(x.p,2)} × 100 · ${x.src==='live'?'live bid':x.src==='you'?'your price':'estimate'}`)}${kpi('Return per week',pct(x.r),`≈ ${pct(x.r*M)} a month`)}</div>
  </div></section>
  <section class="band"><div class="wrap"><div class="g2">
- <div class="card"><h2>I have money to invest</h2><label style="margin-top:12px">Amount to invest $<input data-pl="amt" type="number" min="0" step="100" inputmode="decimal" value="${amt||''}" placeholder="e.g. 50000"></label>
+ <div class="card"><h2>I have money to invest</h2><label style="margin-top:12px">Amount to invest (${CAD?'CAD':'USD'})<input data-pl="amt" type="number" min="0" step="100" inputmode="decimal" value="${rawA||''}" placeholder="e.g. 50000"></label>
   ${amt>0?(nA>0?`<div class="verdict" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="big">${nA}</div>contract${nA>1?'s':''} you can sell</div><div><div class="big good">${money(nA*x.wk)}</div>potential profit a week</div></div>
   <p>${money(nA*x.wk*2)} every 2 weeks · <b>${money(nA*x.wk*M)} a month</b>. Uses ${money(nA*x.cap)}, leaving ${money(amt-nA*x.cap)} unused.</p>`:`<p class="bad">${money(amt)} isn't enough for one contract of ${esc(w.sym)}: you need ${money(x.cap)}. Try a cheaper stock from the table below.</p>`):'<p class="mut">Enter an amount to see how many contracts it buys.</p>'}</div>
- <div class="card"><h2>I want to earn per week</h2><label style="margin-top:12px">Weekly profit goal $<input data-pl="goal" type="number" min="0" step="50" inputmode="decimal" value="${goal||''}" placeholder="e.g. 500"></label>
+ <div class="card"><h2>I want to earn per week</h2><label style="margin-top:12px">Weekly profit goal (${CAD?'CAD':'USD'})<input data-pl="goal" type="number" min="0" step="50" inputmode="decimal" value="${rawG||''}" placeholder="e.g. 500"></label>
   ${goal>0?(x.wk>0?`<div class="verdict" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="big">${nG}</div>contract${nG>1?'s':''} needed</div><div><div class="big">${money(nG*x.cap)}</div>total to invest</div></div>
   <p>That earns about ${money(nG*x.wk)} a week (rounded up to whole contracts) · ${money(nG*x.wk*M)} a month.</p>`:'<p class="bad">This strike has no time value left to earn. Pick another strike or expiry.</p>'):'<p class="mut">Enter a weekly goal to see what it takes.</p>'}</div>
  </div>
@@ -496,7 +501,7 @@ async function runScan(){if(!D||busyF)return;busyF=true;const rows=[],syms=S.sca
 async function syncWatch(){try{const r=await fetch('data/watch.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();let add=false;
  for(const x of(Array.isArray(j.syms)?j.syms:[]).map(sy).filter(Boolean))if(!S.watch.find(w=>w.sym===x)&&!S.hidden.includes(x)){S.watch.push({sym:x,price:0,iv:35,step:1,n:1,asof:''});add=true}
  if(add){save();render()}}catch(e){}}
-async function startLive(){setLive('on');await cloudPull();await syncWatch();refresh();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
+async function startLive(){setLive('on');fetch('data/fx.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=num(j?.usdcad);if(v>1&&v<2){FX=v;try{localStorage.setItem('wheelhouse.fx',v)}catch(e){}if(CAD)render()}}).catch(()=>{});await cloudPull();await syncWatch();refresh();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
 document.addEventListener('visibilitychange',()=>{if(API&&document.visibilityState==='visible'&&Date.now()-Math.max(0,...Object.values(L).map(x=>num(x?.at)))>600000)refresh(null,true)});
 function ghForm(){return`<details><summary>Sync across devices and add symbols (one-time GitHub key per device)</summary>
  <p class="note">With a key, your watchlist, journal, research and settings are saved to your private repo <b>wheelhouse-data</b> and appear on every device where you enter the same key. New symbols also get added to the price list.</p>
@@ -515,7 +520,7 @@ function jForm(){const d=S.draft||{date:ymd(T0),sym:S.cur,type:'CC',n:1,fees:0.6
  <label class="opt">Strike<input name="strike" type="number" step="0.01" inputmode="decimal" value="${v('strike')}"></label>
  <label class="opt">Expiry<input name="exp" type="date" value="${v('exp')}"></label>
  <label><span class="opt">Contracts</span>${st?'Shares':''}<input name="n" type="number" step="1" min="1" required value="${v('n')}"></label>
- <label>${st?'Price per share':'Premium per share'}<input name="price" type="number" step="0.01" min="0" inputmode="decimal" required value="${v('price')}"></label>
+ <label>${st?'Price per share (USD)':'Premium per share (USD)'}<input name="price" type="number" step="0.01" min="0" inputmode="decimal" required value="${v('price')}"></label>
  <label>Fees total<input name="fees" type="number" step="0.01" min="0" inputmode="decimal" value="${v('fees')}"></label>
  <label class="opt">Status<select name="status">${STS.map(s=>`<option ${d.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
  <label class="opt">Buy-back price<input name="close" type="number" step="0.01" min="0" inputmode="decimal" value="${v('close')}" placeholder="if closed"></label>
@@ -529,8 +534,8 @@ function vJournal(){const{per}=book();const samples=S.trades.some(t=>t.sample);
  const list=S.trades.filter(t=>!jFilter||t.sym===jFilter).sort((a,b)=>b.date.localeCompare(a.date));
  const res=t=>{if(t.type==='BUY')return'<span class="mut">—</span>';if(t.type!=='SELL'&&t.status==='Open')return`<span class="mut">${money(t.price*100*t.n)} pending</span>`;const p=per[t.id]||0;return`<span class="${p<0?'bad':'good'}">${sgn(p)}</span>`};
  const verdict=t=>t.type==='BUY'||t.type==='SELL'?'':t.status==='Open'?(t.exp&&t.exp<ymd(T0)?`<button class="btn sm ghost" data-mark="${esc(t.id)}">Mark expired</button>`:'<span class="tag n">Open</span>'):t.status==='Assigned'?'<span class="tag bad">Bad · assigned</span>':(t.status==='Expired'||(per[t.id]||0)>0)?`<span class="tag good">Good · ${t.status.toLowerCase()}</span>`:'<span class="tag bad">Bad · closed at loss</span>';
- return`<section class="band"><div class="wrap"><h1>Trade journal</h1><p class="mut">Log every option you sell and every share you buy or sell. Portfolio and reports are built from this list.</p>
- <div class="card">${jForm()}</div>
+ return`<section class="band field"><div class="wrap"><h1>Trade journal</h1><p class="mut">Log every option you sell and every share you buy or sell, in USD. Portfolio and reports are built from this list.</p>
+ <div class="card" style="margin-top:16px">${jForm()}</div></div></section><section class="band"><div class="wrap">
  <div class="row sec"><h2>${list.length} trade${list.length===1?'':'s'}</h2><label style="width:180px">Show<select id="jfilter"><option value="">All symbols</option>${[...new Set(S.trades.map(t=>t.sym))].map(s=>`<option ${s===jFilter?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
  ${samples?`<div class="banner">Trades tagged <span class="tag n">sample</span> are examples so you can see how reports look. <button class="btn sm ghost" data-act="clearSamples">Remove sample trades</button></div>`:''}
  ${list.length?`<table class="stack"><thead><tr><th class="l">Date</th><th class="l">Trade</th><th>Qty</th><th>Price</th><th class="l">Result</th><th>P&amp;L</th><th></th></tr></thead><tbody>
@@ -580,7 +585,7 @@ const VIEWS={chains:vChains,plan:vPlan,backcheck:vBack,research:vResearch,journa
 const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'chains'};
 function strip(){$('#strip').innerHTML=S.watch.map(w=>`<span class="chip ${w.sym===S.cur?'on':''}"><button data-sym="${esc(w.sym)}" aria-pressed="${w.sym===S.cur}"><b>${esc(w.sym)}</b>${w.price?money(w.price,2):''}</button><button class="x" data-rm="${esc(w.sym)}" aria-label="Remove ${esc(w.sym)}">×</button></span>`).join('')+
  `<form class="add" id="addf"><input name="sym" placeholder="Add symbol, e.g. AMD" aria-label="Stock symbol" required autocapitalize="characters" style="max-width:200px"><button class="btn">Add</button></form>`}
-function render(){if(!S.watch.find(w=>w.sym===S.cur))S.cur=S.watch[0]?.sym||'';const r=route();
+function render(){document.querySelectorAll('[data-ccy]').forEach(b=>b.classList.toggle('on',(b.dataset.ccy==='CAD')===CAD));if(!S.watch.find(w=>w.sym===S.cur))S.cur=S.watch[0]?.sym||'';const r=route();
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.hash==='#'+r)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  strip();$('#view').innerHTML=VIEWS[r]()}
 function snap(w){const a=S.snaps[w.sym]||(S.snaps[w.sym]=[]),d=ymd(T0),i=a.findIndex(s=>s.d===d),s={d,p:w.price,iv:w.iv};if(i>=0)a[i]=s;else a.push(s);if(a.length>120)a.shift()}
@@ -610,7 +615,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Obj
 
 let pendingDel=null;
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
- if(ds.sym){S.cur=ds.sym;save();render()}
+ if(ds.ccy){CAD=ds.ccy==='CAD';try{localStorage.setItem('wheelhouse.ccy',ds.ccy)}catch(e){}render()}
+ else if(ds.sym){S.cur=ds.sym;save();render()}
  else if(ds.nstep||ds.nset){const w=W();if(w){w.n=Math.max(1,ds.nset?+ds.nset:w.n+(+ds.nstep));save();render()}}
  else if(ds.rm){if(pendingDel!=='rm'+ds.rm){pendingDel='rm'+ds.rm;b.textContent='Remove?';return}S.watch=S.watch.filter(w=>w.sym!==ds.rm);if(!S.hidden.includes(ds.rm))S.hidden.push(ds.rm);pendingDel=null;save();render()}
  else if(ds.xp){S.xp=ds.xp;save();render()}
