@@ -132,7 +132,9 @@ input.lv::placeholder{color:var(--ink);opacity:1;font-weight:600}
 .own{font-size:15px;line-height:2}.cashl{display:inline;font-size:15px}.cashl input{display:inline-block;width:120px;min-height:36px;padding:4px 8px;margin:0}
 .png{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;border-top:1px solid light-dark(#0b0b0b22,#b8f5d033);padding-top:16px}
 .pv{font-family:"Space Grotesk";font-size:24px;font-weight:700}.pv small{font-family:Inter;font-weight:400;font-size:13px;opacity:.75}.bp{font-weight:600;font-size:14px;line-height:1.7}
-.adj summary{font-size:14px;min-height:36px}
+.kp3{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:700px){.kp3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.adj summary{font-size:14px;min-height:36px;margin-top:8px}
+.cashin{font-family:"Space Grotesk";font-size:22px;font-weight:700;min-height:40px;padding:2px 8px;margin:2px 0}
 @media(max-width:600px){.pnr,.png{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.chain tbody tr{transition:background .2s}}
 </style>
@@ -299,29 +301,25 @@ function panel(w){const d=L[w.sym]||{},h=d.hist||[],last=h[h.length-1],prev=num(
  const{H}=book(),own=Math.max(0,H[w.sym]?.sh||0),ccA=Math.floor(own/100),cash=num(S.cash),n=w.n,K=kset(w,thisFri)[2],maxCsp=K?Math.floor(cash/(K*100)):0;
  const c=prem(w,thisFri,'C',K),p=prem(w,thisFri,'P',K),cap1=w.price*100,capN=cap1*n,collN=K*100*n,est=c.src==='est'?' · est.':'';
  const upd=d.at?'Live, updated '+new Date(d.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Price as of '+(w.asof?fD(w.asof):'—');
- const csp=cash>=collN?`<span class="good">Ready · free cash covers up to ${maxCsp} put contract${maxCsp===1?'':'s'}</span>`:cash>0?`<span class="bad">Short ${money(collN-cash)} for ${n} put${n>1?'s':''} (needs ${money(collN)})</span>`:'<span class="mut">Enter your free cash above</span>';
- const ccm=own>=100*n?`<span class="good">Ready · your ${own} shares cover ${ccA} call${ccA===1?'':'s'}</span>`:`<span class="bad">Need ${100*n-own} more shares for ${n} covered call${n>1?'s':''}</span>`;
- return`<div class="pn">
- <div class="pnh"><h1>${esc(w.sym)}</h1><span class="mut">${esc(upd)} · 15 min delayed</span></div>
- <div class="pnp"><span class="pbig">${money(w.price,2)}</span>${prev?`<span class="${chg<0?'bad':'good'} pchg">${chg<0?'↘':'↗'} ${chg<0?'−':'+'}${Math.abs(chg).toFixed(2)} (${chg<0?'−':'+'}${Math.abs(chg/prev*100).toFixed(2)}%)</span>`:''}
-  <span class="mut pmeta">IV ${w.iv}%${num(d.lo)&&num(d.hi)?` · Range ${money(num(d.lo),2)} – ${money(num(d.hi),2)}`:''}${prev?` · Prev close ${money(prev,2)}`:''}</span></div>
- <div class="pnr">
-  <div><div class="lbl">Contracts to sell (${100*n} shares equiv.)</div>
-   <div class="stp"><button class="btn ghost sm" data-nstep="-1" aria-label="Fewer contracts">−</button><input data-w="n" type="number" min="1" step="1" inputmode="numeric" value="${n}" aria-label="Contracts"><button class="btn ghost sm" data-nstep="1" aria-label="More contracts">+</button>
-   ${[1,2,5,10,20].map(x=>`<button class="btn ghost sm ${n===x?'on':''}" data-nset="${x}">${x}x</button>`).join('')}</div></div>
-  <div class="own">Owned: <b>${own} sh</b> · CC avail: <b class="good">${ccA}</b><br><label class="cashl">Free cash $<input data-cash type="number" min="0" step="100" inputmode="decimal" value="${cash||''}" placeholder="enter"></label> · Max CSP: <b class="good">${maxCsp}</b></div>
- </div>
- <div class="png">
-  <div><div class="lbl">Min capital to start (1 contract)</div><div class="pv">${money(cap1,2)} <small>${money(w.price,2)} × 100 sh</small></div></div>
-  <div><div class="lbl">1-contract profit % (ATM ${K} · this Fri)</div><div class="pv"><span class="good">${pct(c.p/w.price)}</span> <small>call · ${pct(p.p/K)} put</small></div><small>${money(c.p*100,2)} / ${money(cap1,2)} (1c call)${est}</small></div>
-  <div><div class="lbl">Capital for ${n} contract${n>1?'s':''} (${100*n} sh)</div><div class="pv" style="color:var(--good)">${money(capN,2)}</div><small>covered call stock value · ${money(collN)} cash-secured put collateral</small></div>
-  <div><div class="lbl">Buying power check (${esc(w.sym)})</div><div class="bp">Puts: ${csp}<br>Calls: ${ccm}</div></div>
+ const csp=cash>=collN?`<span class="good">Ready, cash covers up to ${maxCsp} put contract${maxCsp===1?'':'s'}</span>`:cash>0?`<span class="bad">Short ${money(collN-cash)} for ${n} put${n>1?'s':''} (needs ${money(collN)})</span>`:'<span class="mut">Enter your free cash above</span>';
+ const ccm=own>=100*n?`<span class="good">Ready, ${own} shares cover ${ccA} call${ccA===1?'':'s'}</span>`:`<span class="bad">Need ${100*n-own} more shares for ${n} covered call${n>1?'s':''}</span>`;
+ const t=(l,v,sub,cls='')=>`<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${sub?`<div class="s">${sub}</div>`:''}</div>`;
+ return`<div class="row"><h1>${esc(w.sym)} <span class="num">${money(w.price,2)}</span>${prev?` <span class="${chg<0?'bad':'good'}" style="font-size:20px;white-space:nowrap">${chg<0?'−':'+'}${Math.abs(chg).toFixed(2)} (${chg<0?'−':'+'}${Math.abs(chg/prev*100).toFixed(2)}%)</span>`:''}</h1><span class="mut">${esc(upd)}</span></div>
+ <p class="mut" style="margin:6px 0 0">IV ${w.iv}%${num(d.lo)&&num(d.hi)?` · Day range ${money(num(d.lo),2)} – ${money(num(d.hi),2)}`:''}${prev?` · Previous close ${money(prev,2)}`:''}</p>
+ <div class="stp" style="margin-top:16px"><span class="lbl" style="margin:0 6px 0 0">Contracts to sell</span><button class="btn ghost sm" data-nstep="-1" aria-label="Fewer contracts">−</button><input data-w="n" type="number" min="1" step="1" inputmode="numeric" value="${n}" aria-label="Contracts"><button class="btn ghost sm" data-nstep="1" aria-label="More contracts">+</button>
+  ${[1,2,5,10,20].map(x=>`<button class="btn ghost sm ${n===x?'on':''}" data-nset="${x}">${x}x</button>`).join('')}<span class="mut" style="font-size:14px">= ${100*n} shares</span></div>
+ <div class="kpis kp3">
+  ${t('Min capital to start (1 contract)',money(cap1),`${money(w.price,2)} × 100 shares`)}
+  ${t(`Capital for ${n} contract${n>1?'s':''}`,money(capN),`puts need ${money(collN)} cash at the ${K} strike`)}
+  ${t(`1-contract profit, ATM ${K} this Fri`,pct(c.p/w.price),`call ${money(c.p*100)} · put ${pct(p.p/K)} (${money(p.p*100)})${est}`,'good')}
+  ${t('Shares owned',`${own}`,`${ccA} covered call${ccA===1?'':'s'} available`)}
+  <div class="kpi"><div class="l">Free cash</div><input class="cashin" data-cash type="number" min="0" step="100" inputmode="decimal" value="${cash||''}" placeholder="Enter $" aria-label="Free cash"><div class="s">covers ${maxCsp} cash-secured put${maxCsp===1?'':'s'}</div></div>
+  <div class="kpi"><div class="l">Buying power for ${n} contract${n>1?'s':''}</div><div class="s bp">Puts: ${csp}<br>Calls: ${ccm}</div></div>
  </div>
  <details class="adj"><summary>Adjust price, IV or strike step</summary><div class="params">
   <label>Stock price<input data-w="price" type="number" step="0.01" min="0" inputmode="decimal" value="${w.price}"></label>
   <label>Implied volatility %<input data-w="iv" type="number" step="0.5" min="1" inputmode="decimal" value="${w.iv}"></label>
-  <label>Strike step $<input data-w="step" type="number" step="0.5" min="0.5" inputmode="decimal" value="${w.step}"></label></div></details>
- </div>`}
+  <label>Strike step $<input data-w="step" type="number" step="0.5" min="0.5" inputmode="decimal" value="${w.step}"></label></div></details>`}
 function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="empty">Add a stock symbol above to start.</div></div>`;
  if(!(w.price>0))return`<section class="band field"><div class="wrap"><h1>${esc(w.sym)}</h1><p>${liveState==='on'||liveState==='busy'?'Fetching price and option chain…':'Waiting for a price. Type it here if live prices are off:'}</p><div class="params"><label>Stock price<input data-w="price" type="number" step="0.01" min="0" inputmode="decimal"></label></div></div></section>`;
  const k=(exp,c)=>{const K=kset(w,exp)[2],o=prem(w,exp,c,K),base=c==='C'?w.price:K,dd=Math.max(1,ddiff(T0,exp));return[money(o.p*100*w.n),`${K} strike · ${pct(o.p/base)} · ${pct(o.p/base*365/dd,0)} a year${o.real?'':' · est.'}`]};
