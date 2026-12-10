@@ -354,7 +354,7 @@ function vChains(){const w=W();if(!w)return`<div class="band wrap"><div class="e
  <section class="band"><div class="wrap"><div class="g3">${chainCard(w,thisFri,'This Friday')}${chainCard(w,nextFri,'Next Friday')}${same?'':chainCard(w,sevenD,s7&&s7.exp!==ymd(sevenD)?'Next chain after 7 days':'7 days out')}</div>
  ${same?'<p class="note">Today is Friday, so 7 days out is next Friday.</p>':s7?(s7.exp!==ymd(sevenD)?`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the third chain shows the next listed expiry after that.</p>`:''):`<p class="note">No ${esc(w.sym)} options expire on ${esc(sd)}, so the 7-days-out chain is estimated from today's price and implied volatility for exactly 7 days.</p>`}
  <p class="note">Bold numbers in the boxes are live bids; grey ones are estimates. Type your broker's price into a box to override it. Shaded cells are in the money. Income = premium × 100 × contracts; the % is premium ÷ stock price (calls) or ÷ strike (puts). Tap an income figure to log that trade.</p></div></section>${earnings()}`}
-function earnings(){const w=W();if(!w||!(w.price>0))return'';const ks=kset(w,sevenD),n=w.n,dd=Math.max(1,ddiff(T0,realExp(w,sevenD))),f=7/dd,M=52/12;
+function earnings(){const w=W();if(!w||!(w.price>0))return'';const ks=kset(w,sevenD),n=w.n,dd=Math.max(1,ddiff(T0,realExp(w,sevenD))),f=Math.min(1,7/dd),M=52/12;
  const tv=(c,K)=>Math.max(0,prem(w,sevenD,c,K).p-Math.max(0,c==='C'?w.price-K:K-w.price))*100*n*f;
  const row=K=>{const c=tv('C',K),p=tv('P',K),atm=K===ks[2];
   const cell=v=>`<td>${money(v)}</td><td>${money(v*2)}</td><td><b>${money(v*M)}</b></td>`;
@@ -393,7 +393,7 @@ function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
 
 function planCalc(w,P){const exp=P.basis==='this'?thisFri:P.basis==='next'?nextFri:sevenD,ks=kset(w,exp),K=ks[2+P.off],c=P.strat==='CC'?'C':'P';
  const ch=chOf(w.sym,exp),rx=ch?.exp?pd(ch.exp):exp,dd=Math.max(1,ddiff(T0,rx)),o=prem(w,exp,c,K),intr=Math.max(0,c==='C'?w.price-K:K-w.price);
- const wk=Math.max(0,o.p-intr)*100*7/dd,cap=(c==='C'?w.price:K)*100;return{K,rx,dd,p:o.p,src:o.src,wk,cap,r:cap?wk/cap:0}}
+ const wk=Math.max(0,o.p-intr)*100*Math.min(1,7/dd),cap=(c==='C'?w.price:K)*100;return{K,rx,dd,p:o.p,src:o.src,wk,cap,r:cap?wk/cap:0}}
 function vPlan(){const w=W(),P=S.plan;if(!w||!(w.price>0))return vChains();
  const x=planCalc(w,P),M=52/12,amt=toUSD(num(P.amt)),goal=toUSD(num(P.goal)),rawA=num(P.amt),rawG=num(P.goal);
  const nA=x.cap?Math.floor(amt/x.cap):0,nG=x.wk>0?Math.ceil(goal/x.wk):0;
@@ -420,7 +420,7 @@ function vPlan(){const w=W(),P=S.plan;if(!w||!(w.price>0))return vChains();
  </div>
  ${rows.length>1?`<h2 class="sec">Compare your stocks</h2><div class="scroll"><table><thead><tr><th class="l">Symbol</th><th>Price</th><th>Strike</th><th>Per contract</th><th>Profit / week</th><th>Return / week</th>${amt>0?`<th>With ${money(amt)}</th>`:''}${goal>0?`<th>For ${money(goal)}/week</th>`:''}</tr></thead><tbody>
  ${rows.map(({v,x:y})=>{const a=Math.floor(amt/y.cap),g=y.wk>0?Math.ceil(goal/y.wk):0;return`<tr><td class="l"><b>${esc(v.sym)}</b></td><td>${money(v.price,2)}</td><td>${y.K}</td><td>${money(y.cap)}</td><td>${money(y.wk)}</td><td>${pct(y.r)}</td>${amt>0?`<td>${a} → <b>${money(a*y.wk)}</b>/wk</td>`:''}${goal>0?`<td>${g?`${g} → <b>${money(g*y.cap)}</b>`:'—'}</td>`:''}</tr>`}).join('')}</tbody></table></div>`:''}
- <p class="note">Potential profit assumes the stock ends each week where it is now and you sell the same strike every week at today's premium. In-the-money strikes only count their time value. Premiums for expiries other than 7 days are scaled to one week. Commissions and assignment aren't included. Not financial advice.</p>
+ <p class="note">Potential profit assumes the stock ends each week where it is now and you sell the same strike every week at today's premium. In-the-money strikes only count their time value. Expiries longer than 7 days are scaled down to one week; a shorter one (like this Friday when it is already Thursday) counts as that week's single trade, not scaled up. Commissions and assignment aren't included. Not financial advice.</p>
  </div></section>`}
 
 function vResearch(){const exp=S.xp==='this'?thisFri:S.xp==='seven'?sevenD:nextFri,ek=ymd(exp),dd=Math.max(1,ddiff(T0,exp));
@@ -663,7 +663,7 @@ function vStrat(){const w=W();if(!w||!(w.price>0))return vChains();loadRaw(w.sym
  const live=RAW[w.sym]?.exps?.[exp],ks=sgKs(w,live),fx=ex.filter(x=>x.e>exp);let fexp=fx.find(x=>x.e===st.far)?.e||fx[fx.length-1]?.e;const fsyn=!fexp;if(fsyn)fexp=ymd(addD(pd(exp),35));
  const flive=RAW[w.sym]?.exps?.[fexp],X={exp,ks,live,fexp,fks:sgKs(w,flive),flive},hasFar=STRATS[st.strat].L.some(l=>l[3]);
  const days=Math.max(0,ddiff(T0,pd(exp))),n=Math.max(1,st.n|0),legs=sgBuild(w,st.strat,X,true),ivs=legs.filter(l=>num(l.r?.iv)>0.08).map(l=>num(l.r.iv)),ivA=ivs.length?ivs.reduce((a,b)=>a+b,0)/ivs.length:w.iv/100;
- const c=sgCalc(w,legs,n,days,ivA),wk=7/Math.max(days,1),fin=v=>Number.isFinite(v),anyEst=legs.some(l=>l.src==='est');
+ const c=sgCalc(w,legs,n,days,ivA),wk=Math.min(1,7/Math.max(days,1)),fin=v=>Number.isFinite(v),anyEst=legs.some(l=>l.src==='est');
  const ret=fin(c.maxP)&&fin(c.cap)&&c.cap>0?c.maxP/c.cap:null;
  const t=(l,v,s,cls='')=>`<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
  const legRow=(l,i)=>l.t==='S'?`<tr><td class="l"><span class="tag good">Own</span></td><td class="l">${100*n} shares</td><td>—</td><td>${money(w.price,2)}</td><td class="l mut">current price</td></tr>`:
