@@ -215,7 +215,7 @@ const STRATS={
  strd:{n:'Short straddle',d:'Sell a put and a call at the same at-the-money strike. Most premium, most risk. Needs a margin account.',L:[['P',-1,0],['C',-1,0]]}};
 function seed(){const L=n=>ymd(addD(lastFri,n)),t=ymd(T0),f=ymd(thisFri);
  const o=(id,date,sym,type,strike,exp,price,status,x={})=>({id,sample:1,date,sym,type,strike,exp,n:1,price,fees:1.3,status,...x});
- return{v:1,ts:0,hidden:[],plan:{strat:'CC',off:0,basis:'seven',amt:0,goal:0},st:{strat:'cc',exp:'',far:'',n:1},gr:{strat:'CC',off:0,basis:'next',start:0,add:0,freq:'w',reinv:true},cur:'GOOG',rep:'w',xp:'next',draft:null,scanList:SCAN0,scan:null,maxPx:0,
+ return{v:1,ts:0,hidden:[],plan:{strat:'CC',off:0,basis:'seven',amt:0,goal:0},st:{strat:'cc',exp:'',far:'',n:1},gr:{strat:'CC',off:0,basis:'next',start:0,add:0,freq:'w',exp:0,reinv:true},cur:'GOOG',rep:'w',xp:'next',draft:null,scanList:SCAN0,scan:null,maxPx:0,
  watch:[{sym:'GOOG',price:299.5,iv:30,step:2.5,n:1,asof:'2026-12-02'},{sym:'GOOGL',price:298,iv:30,step:2.5,n:1,asof:'2026-12-02'}],
  ov:{},snaps:{},bc:{},
  trades:[{id:'s0',sample:1,date:L(-46),sym:'GOOGL',type:'BUY',n:100,price:288,fees:0,status:'Open',notes:'Shares for covered calls'},
@@ -228,7 +228,7 @@ function norm(o){o=o||{};const ar=v=>Array.isArray(v)?v:[];
  const snaps={},bc={};
  for(const[k,v]of Object.entries(o.snaps||{}))if(sy(k))snaps[sy(k)]=ar(v).map(s=>({d:dt(s.d),p:num(s.p),iv:num(s.iv)})).filter(s=>s.d&&s.p>0).slice(-120);
  for(const[k,v]of Object.entries(o.bc||{}))if(sy(k)&&v)bc[sy(k)]={p0:num(v.p0)||'',p1:num(v.p1)||'',iv:num(v.iv)||''};
- return{v:1,ts:num(o.ts),cur:sy(o.cur),rep:o.rep==='m'?'m':'w',xp:['this','next','seven'].includes(o.xp)?o.xp:'next',draft:null,maxPx:num(o.maxPx),hidden:Array.isArray(o.hidden)?o.hidden.map(sy).filter(Boolean).slice(0,200):[],cash:num(o.cash),plan:{strat:o.plan?.strat==='CSP'?'CSP':'CC',off:[-2,-1,0,1,2].includes(+o.plan?.off)?+o.plan.off:0,basis:['this','next','seven'].includes(o.plan?.basis)?o.plan.basis:'seven',amt:num(o.plan?.amt),goal:num(o.plan?.goal)},gr:{strat:o.gr?.strat==='CSP'?'CSP':'CC',off:[-2,-1,0,1,2].includes(+o.gr?.off)?+o.gr.off:0,basis:['this','next','seven'].includes(o.gr?.basis)?o.gr.basis:'next',start:num(o.gr?.start),add:num(o.gr?.add),freq:['w','b','m'].includes(o.gr?.freq)?o.gr.freq:'w',reinv:o.gr?.reinv!==false},st:{strat:STRATS[o.st?.strat]?o.st.strat:'cc',exp:dt(o.st?.exp)||'',far:dt(o.st?.far)||'',n:Math.max(1,Math.round(num(o.st?.n))||1)},
+ return{v:1,ts:num(o.ts),cur:sy(o.cur),rep:o.rep==='m'?'m':'w',xp:['this','next','seven'].includes(o.xp)?o.xp:'next',draft:null,maxPx:num(o.maxPx),hidden:Array.isArray(o.hidden)?o.hidden.map(sy).filter(Boolean).slice(0,200):[],cash:num(o.cash),plan:{strat:o.plan?.strat==='CSP'?'CSP':'CC',off:[-2,-1,0,1,2].includes(+o.plan?.off)?+o.plan.off:0,basis:['this','next','seven'].includes(o.plan?.basis)?o.plan.basis:'seven',amt:num(o.plan?.amt),goal:num(o.plan?.goal)},gr:{strat:o.gr?.strat==='CSP'?'CSP':'CC',off:[-2,-1,0,1,2].includes(+o.gr?.off)?+o.gr.off:0,basis:['this','next','seven'].includes(o.gr?.basis)?o.gr.basis:'next',start:num(o.gr?.start),add:num(o.gr?.add),exp:num(o.gr?.exp),freq:['w','b','m'].includes(o.gr?.freq)?o.gr.freq:'w',reinv:o.gr?.reinv!==false},st:{strat:STRATS[o.st?.strat]?o.st.strat:'cc',exp:dt(o.st?.exp)||'',far:dt(o.st?.far)||'',n:Math.max(1,Math.round(num(o.st?.n))||1)},
   scanList:Array.isArray(o.scanList)?o.scanList.map(sy).filter(Boolean).slice(0,60):SCAN0,
   scan:o.scan&&Array.isArray(o.scan.rows)?{at:num(o.scan.at),rows:o.scan.rows.slice(0,60).map(r=>({sym:sy(r.sym),price:num(r.price),x:Object.fromEntries(Object.entries(r.x||{}).filter(([k])=>dt(k)).map(([k,v])=>[k,{K:num(v?.K),c:num(v?.c),p:num(v?.p),exp:dt(v?.exp)}]))})).filter(r=>r.sym)}:null,
   watch:ar(o.watch).map(w=>({sym:sy(w.sym),price:num(w.price),iv:num(w.iv)||30,step:num(w.step)||stepFor(num(w.price)),n:Math.max(1,Math.round(num(w.n))||1),asof:dt(w.asof)})).filter(w=>w.sym),
@@ -710,11 +710,12 @@ function vStrat(){const w=W();if(!w||!(w.price>0))return vChains();loadRaw(w.sym
 function vGrow(){const w=W();if(!w||!(w.price>0))return vChains();const G=S.gr,x=planCalc(w,G),M=52/12;
  const offs=[[2,'2 strikes above'],[1,'1 strike above'],[0,'At the money'],[-1,'1 strike below'],[-2,'2 strikes below']],ks=kset(w,G.basis==='this'?thisFri:G.basis==='next'?nextFri:sevenD);
  const start=G.start>0?toUSD(G.start):x.cap,add=toUSD(num(G.add)),rows=[];let bal=start,put=start,earned=0,paid=0;
- let cnt=0;for(let i=1;i<=52;i++){const d=addD(thisFri,7*(i-1)),pdv=addD(d,-7),a=i===1?0:G.freq==='b'?(i%2===0?add:0):G.freq==='m'?(pdv.getMonth()!==d.getMonth()?add:0):add;if(a)cnt++;bal+=a;put+=a;
-  const n=x.cap>0?Math.floor(bal/x.cap):0,pr=n*x.wk;earned+=pr;if(G.reinv)bal+=pr;else paid+=pr;rows.push({i,d,n,pr,a,bal,put,earned})}
+ let cnt=0,spent=0,broke=0;const exm=toUSD(num(G.exp));for(let i=1;i<=52;i++){const d=addD(thisFri,7*(i-1)),pdv=addD(d,-7),nm=i>1&&pdv.getMonth()!==d.getMonth(),a=i===1?0:G.freq==='b'?(i%2===0?add:0):G.freq==='m'?(nm?add:0):add;if(a)cnt++;bal+=a;put+=a;
+  let e=0;if(nm&&exm>0){e=exm;spent+=e;const fromP=Math.min(paid,e);paid-=fromP;bal-=e-fromP;if(bal<0){if(!broke)broke=i;bal=0}}
+  const n=x.cap>0?Math.floor(bal/x.cap):0,pr=n*x.wk;earned+=pr;if(G.reinv)bal+=pr;else paid+=pr;rows.push({i,d,n,pr,a,e,bal,put,earned,tot:bal+paid})}
  const end=rows[51],short=start<x.cap,first=rows.find(r=>r.n>0);
- const chart=(()=>{const W0=480,H0=260,pl=64,pr=14,pt=14,pb=28,ymax=Math.max(...rows.map(r=>r.bal+(G.reinv?0:r.earned)))*1.06||1;
-  const X=i=>pl+(i/52)*(W0-pl-pr),Y=v=>pt+(1-v/ymax)*(H0-pt-pb);const tot=r=>G.reinv?r.bal:r.bal+r.earned;
+ const chart=(()=>{const W0=480,H0=260,pl=64,pr=14,pt=14,pb=28,ymax=Math.max(start,...rows.map(r=>Math.max(r.tot,r.put)))*1.06||1;
+  const X=i=>pl+(i/52)*(W0-pl-pr),Y=v=>pt+(1-v/ymax)*(H0-pt-pb);const tot=r=>r.tot;
   const pts=[{i:0,v:start,c:start},...rows.map(r=>({i:r.i,v:tot(r),c:r.put}))];
   const lp=k=>pts.map((p,j)=>`${j?'L':'M'}${X(p.i).toFixed(1)},${Y(p[k]).toFixed(1)}`).join('');
   const band=`${lp('v')}${pts.slice().reverse().map(p=>`L${X(p.i).toFixed(1)},${Y(p.c).toFixed(1)}`).join('')}Z`;
@@ -737,10 +738,12 @@ function vGrow(){const w=W();if(!w||!(w.price>0))return vChains();const G=S.gr,x
   <label>Starting amount (${CAD?'CAD':'USD'})<input data-gr="start" type="number" min="0" step="100" inputmode="decimal" value="${G.start||''}" placeholder="${Math.ceil(CAD?x.cap*FX:x.cap)}"></label>
   <label>Contribution (${CAD?'CAD':'USD'})<input data-gr="add" type="number" min="0" step="50" inputmode="decimal" value="${G.add||''}" placeholder="e.g. 200"></label>
   <label>How often<select data-gr="freq"><option value="w" ${G.freq==='w'?'selected':''}>Every week</option><option value="b" ${G.freq==='b'?'selected':''}>Every 2 weeks</option><option value="m" ${G.freq==='m'?'selected':''}>Every month</option></select></label>
+  <label>Monthly expense (${CAD?'CAD':'USD'})<input data-gr="exp" type="number" min="0" step="50" inputmode="decimal" value="${G.exp||''}" placeholder="e.g. 1000"></label>
  </div>
+ ${broke?`<p class="bad" style="margin:12px 0 0">Expenses use up the whole balance in week ${broke}. Lower the monthly expense or contribute more.</p>`:''}
  ${short?`<p class="bad" style="margin:12px 0 0">${money(start)} is less than one contract (${money(x.cap)}). ${first?`Your contributions get you there in week ${first.i}.`:'Contribute more or pick a cheaper stock.'}</p>`:''}
  <div class="kpis kp4">
-  ${t(G.reinv?'Balance after 1 year':'Balance + premiums taken',money(G.reinv?end.bal:end.bal+end.earned),`from ${money(end.put)} you put in`,'good')}
+  ${t(G.reinv?'Balance after 1 year':'Balance + premiums kept',money(end.tot),`from ${money(end.put)} you put in${spent?`, after ${money(spent)} expenses`:''}`,end.tot<end.put?'bad':'good')}
   ${t('Premium earned',money(end.earned),end.put?`${pct(end.earned/end.put,0)} on what you put in`:'','good')}
   ${t('You put in',money(end.put),`${money(start)} start + ${money(add)} × ${cnt} ${G.freq==='w'?'weeks':G.freq==='b'?'times (every 2 weeks)':'months'}`)}
   ${t('Contracts by week 52',String(end.n),`started with ${rows[0].n}`)}
@@ -748,8 +751,8 @@ function vGrow(){const w=W();if(!w||!(w.price>0))return vChains();const G=S.gr,x
  <section class="band"><div class="wrap">
  <div class="card"><div class="ch"><h2>Projected balance</h2><span class="mut"><span class="good">green</span> = premium earned · dashed = money you put in</span></div>${chart}</div>
  <h2 class="sec">Week by week</h2>
- <div class="scroll"><table><thead><tr><th class="l">Week</th><th class="l">Expiry</th><th>Contracts</th><th>Premium</th><th>Added</th><th>Total put in</th><th>Premium so far</th><th>Balance</th></tr></thead><tbody>
- ${rows.map(r=>`<tr class="${r.i%4===0?'atm':''}"><td class="l">${r.i}</td><td class="l">${esc(fD(r.d))}</td><td>${r.n}</td><td class="${r.pr>0?'good':''}">${money(r.pr)}</td><td>${r.a?money(r.a):'—'}</td><td>${money(r.put)}</td><td>${money(r.earned)}</td><td><b>${money(r.bal)}</b></td></tr>`).join('')}</tbody></table></div>
+ <div class="scroll"><table><thead><tr><th class="l">Week</th><th class="l">Expiry</th><th>Contracts</th><th>Premium</th><th>Added</th>${exm>0?'<th>Expense</th>':''}<th>Total put in</th><th>Premium so far</th><th>Balance</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr class="${r.i%4===0?'atm':''}"><td class="l">${r.i}</td><td class="l">${esc(fD(r.d))}</td><td>${r.n}</td><td class="${r.pr>0?'good':''}">${money(r.pr)}</td><td>${r.a?money(r.a):'—'}</td>${exm>0?`<td class="${r.e?'bad':''}">${r.e?'−'+money(r.e):'—'}</td>`:''}<td>${money(r.put)}</td><td>${money(r.earned)}</td><td><b>${money(r.tot)}</b></td></tr>`).join('')}</tbody></table></div>
  ${x.r>0.015?`<p class="note"><b>Heads up:</b> ${pct(x.r,1)} a week is a high-volatility premium. Compounding it for a full year rarely holds up, because premiums shrink when things calm down and big moves get your shares called away or put to you. Treat the end number as a best case.</p>`:''}
  <p class="note">Assumes the stock price and this week's premium stay the same all year, you sell the same strike every week, and only whole contracts are sold; leftover cash waits until it covers another one. Covered calls count the shares you buy at today's price. In-the-money strikes count only their time value. Assignment, taxes and commissions aren't included. Real results will differ. Not financial advice.</p>
  </div></section>`}
@@ -771,7 +774,7 @@ document.addEventListener('change',e=>{const el=e.target,w=W();
  else if(el.id==='jfilter'){jFilter=el.value;return render()}
  else if(el.hasAttribute('data-cash'))S.cash=num(el.value);
  else if(el.dataset.pl){const f=el.dataset.pl;S.plan[f]=f==='off'?+el.value:f==='amt'||f==='goal'?num(el.value):el.value}
- else if(el.dataset.gr){const f=el.dataset.gr;S.gr[f]=f==='off'?+el.value:f==='reinv'?el.value==='1':f==='start'||f==='add'?num(el.value):el.value}
+ else if(el.dataset.gr){const f=el.dataset.gr;S.gr[f]=f==='off'?+el.value:f==='reinv'?el.value==='1':f==='start'||f==='add'||f==='exp'?num(el.value):el.value}
  else if(el.dataset.sg){const f=el.dataset.sg;S.st[f]=f==='n'?Math.max(1,Math.round(num(el.value))||1):el.value}
  else if(el.dataset.sgk!=null){SGK[+el.dataset.sgk]=num(el.value);return render()}
  else if(el.dataset.sgp){const v=num(el.value);if(v>0)SGP[el.dataset.sgp]=v;else delete SGP[el.dataset.sgp];return render()}
