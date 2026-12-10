@@ -452,6 +452,17 @@ const GHK=KEY+'.gh';
 let gh={};try{gh=JSON.parse(localStorage.getItem(GHK))||{}}catch(e){}
 if(!gh.repo){const h=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),p=location.pathname.split('/').filter(Boolean)[0];if(h)gh.repo=h[1]+'/'+(p&&!p.includes('.')?p:h[1]+'.github.io')}
 function mktOpen(t){try{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));const m=+p.hour*60+ +p.minute;return!['Sat','Sun'].includes(p.weekday)&&m>=570&&m<=975}catch(e){return true}}
+/* GitHub's timer is unreliable, so the app asks for a fresh price run when the data is behind */
+const newestAt=()=>Math.max(0,...S.watch.map(w=>num(L[w.sym]?.at)));
+function isStale(at,now=Date.now()){if(!at)return true;if(now-at<20*60000)return false;if(mktOpen(now))return true;
+ for(let t=at+20*60000;t<=Math.min(now,at+4*864e5);t+=15*60000)if(mktOpen(t))return true;return false}
+let kickT=[];
+async function kick(force){if(!gh.token||!gh.repo)return false;let last=0;try{last=+localStorage.getItem('wheelhouse.kick')||0}catch(e){}
+ if(Date.now()-last<(force?3:10)*60000)return'wait';if(!force&&!isStale(newestAt()))return false;
+ try{const r=await fetch(`https://api.github.com/repos/${gh.repo}/dispatches`,{method:'POST',headers:{Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'},body:JSON.stringify({event_type:'refresh'})});if(!r.ok)return false}catch(e){return false}
+ try{localStorage.setItem('wheelhouse.kick',Date.now())}catch(e){}
+ kickT.forEach(clearTimeout);const at0=newestAt();kickT=[120,170,220,280,360].map(sec=>setTimeout(()=>{if(newestAt()<=at0)refresh(null,true)},sec*1000));
+ setLive('busy','Getting fresh prices from Yahoo, about 3 minutes…');return true}
 function quoteLabel(d){if(!d?.at)return'';const last=(d.hist||[]).slice(-1)[0]?.d;
  if(mktOpen(d.at))return'Live, as of '+new Date(d.at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+' (15 min delayed)';
  return'Market closed · '+(last?pd(last).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' close':'last close')}
@@ -526,8 +537,8 @@ async function runScan(){if(!D||busyF)return;busyF=true;const rows=[],syms=S.sca
 async function syncWatch(){try{const r=await fetch('data/watch.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();let add=false;
  for(const x of(Array.isArray(j.syms)?j.syms:[]).map(sy).filter(Boolean))if(!S.watch.find(w=>w.sym===x)&&!S.hidden.includes(x)){S.watch.push({sym:x,price:0,iv:35,step:1,n:1,asof:''});add=true}
  if(add){save();render()}}catch(e){}}
-async function startLive(){setLive('on');fetch('data/fx.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=num(j?.usdcad);if(v>1&&v<2){FX=v;try{localStorage.setItem('wheelhouse.fx',v)}catch(e){}if(CAD)render()}}).catch(()=>{});await cloudPull();await syncWatch();refresh();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
-document.addEventListener('visibilitychange',()=>{if(API&&document.visibilityState==='visible'&&Date.now()-Math.max(0,...Object.values(L).map(x=>num(x?.at)))>600000)refresh(null,true)});
+async function startLive(){setLive('on');fetch('data/fx.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=num(j?.usdcad);if(v>1&&v<2){FX=v;try{localStorage.setItem('wheelhouse.fx',v)}catch(e){}if(CAD)render()}}).catch(()=>{});await cloudPull();await syncWatch();await refresh();kick();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
+document.addEventListener('visibilitychange',()=>{if(API&&document.visibilityState==='visible'&&Date.now()-Math.max(0,...Object.values(L).map(x=>num(x?.at)))>600000)refresh(null,true).then(()=>kick())});
 function ghForm(){return`<details><summary>Sync across devices and add symbols (one-time GitHub key per device)</summary>
  <p class="note">With a key, your watchlist, journal, research and settings are saved to your private repo <b>wheelhouse-data</b> and appear on every device where you enter the same key. New symbols also get added to the price list.</p>
  <ol class="note"><li>Open <a href="https://github.com/settings/personal-access-tokens/new">GitHub, new fine-grained token</a>.</li><li>Repository access: Only select repositories, pick <b>wheelhouse</b> and <b>wheelhouse-data</b>.</li><li>Permissions: Contents, Read and write. Expiration: up to a year.</li><li>Generate, copy and paste it here. It's stored only on this device; paste the same key on your other devices (Safari, home-screen app, computer).</li></ol>
@@ -745,7 +756,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(ds.del){if(pendingDel!==ds.del){pendingDel=ds.del;b.textContent='Confirm delete';return}S.trades=S.trades.filter(t=>t.id!==ds.del);pendingDel=null;save();render()}
  else if(ds.mark){const t=S.trades.find(x=>x.id===ds.mark);if(t){t.status='Expired';t.cdate=t.exp}save();render()}
  else if(ds.act==='cancel'){S.draft=null;render()}
- else if(ds.act==='refresh')refresh();
+ else if(ds.act==='refresh')refresh().then(()=>kick(isStale(newestAt())));
  else if(ds.act==='ghsave'){const r=$('#ghrepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/[^\w.\-\/]/g,''),t=$('#ghtok').value.trim();if(/^[\w.\-]+\/[\w.\-]+$/.test(r))gh.repo=r;if(t&&!t.startsWith('•'))gh.token=t.replace(/[^\w]/g,'');try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}$('#ghmsg').textContent=gh.token?'Key saved on this device. Syncing…':'Paste a key first.';if(gh.token){cloudPull().then(()=>refresh())}}
  else if(ds.act==='scan')runScan();
  else if(ds.watch){const s=sy(ds.watch);if(s&&!S.watch.find(w=>w.sym===s)){S.watch.push({sym:s,price:0,iv:35,step:1,n:1,asof:''});save();render();refresh([s])}}

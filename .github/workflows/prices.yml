@@ -3,10 +3,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  repository_dispatch:
+    types: [refresh]
   schedule:
     # every 15 minutes during US market hours (UTC), plus one run after the close
-    - cron: '*/15 13-21 * * 1-5'
-    - cron: '30 22 * * 1-5'
+    - cron: '7,22,37,52 13-21 * * 1-5'
+    - cron: '17 21 * * 1-5'
+    - cron: '41 22 * * 1-5'
 permissions:
   contents: write
 concurrency:
