@@ -405,7 +405,7 @@ function weeklyTable(){const w=W();if(!w)return'';loadWeekly();const recs=Object
   <td data-l="Call">${res('C',r,cl)}${pl('C',r,cl)}</td><td data-l="Put">${res('P',r,cl)}${pl('P',r,cl)}</td></tr>`}).join('');
  return`<h2 class="sec">Monday at-the-money record: ${esc(w.sym)}</h2>
  <p class="mut" style="margin:6px 0 0">Every Monday at 10 AM ET the app saves the at-the-money call and put for that Friday, for every stock on your watchlist. P&amp;L is for ${n} contract${n>1?'s':''}.</p>
- ${!WK?'<p class="mut">Loading…</p>':body?`<div class="scroll"><table class="stack sec"><thead><tr><th class="l">Week ending</th><th>Stock then</th><th>ATM strike</th><th>Call premium</th><th>Put premium</th><th>Friday close</th><th>Call</th><th>Put</th></tr></thead><tbody>${body}</tbody></table></div>`:`<div class="empty sec">No records yet for ${esc(w.sym)}. The first one is saved Monday at 10 AM ET.</div>`}`}
+ ${!WK?'<p class="mut">Loading…</p>':body?`<div class="scroll"><table class="sec" style="white-space:nowrap"><thead><tr><th class="l">Week ending</th><th>Stock then</th><th>ATM strike</th><th>Call premium</th><th>Put premium</th><th>Friday close</th><th>Call</th><th>Put</th></tr></thead><tbody>${body}</tbody></table></div>`:`<div class="empty sec">No records yet for ${esc(w.sym)}. The first one is saved Monday at 10 AM ET.</div>`}`}
 
 function planCalc(w,P){const exp=P.basis==='this'?thisFri:P.basis==='next'?nextFri:sevenD,ks=kset(w,exp),K=ks[2+P.off],c=P.strat==='CC'?'C':'P';
  const ch=chOf(w.sym,exp),rx=ch?.exp?pd(ch.exp):exp,dd=Math.max(1,ddiff(T0,rx)),o=prem(w,exp,c,K),intr=Math.max(0,c==='C'?w.price-K:K-w.price);
