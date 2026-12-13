@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   repository_dispatch:
-    types: [refresh]
+    types: [refresh, backfill]
   schedule:
     # every 15 minutes during US market hours (UTC), plus one run after the close
     - cron: '7,22,37,52 13-21 * * 1-5'
@@ -27,6 +27,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet yfinance
+      - name: Backfill past weeks from MarketData
+        if: github.event_name == 'repository_dispatch' && github.event.action == 'backfill'
+        env:
+          MARKETDATA_TOKEN: ${{ secrets.MARKETDATA_TOKEN }}
+        run: python scripts/backfill.py
       - run: python scripts/fetch.py
       # Keep the weekly Monday record in the repo so it survives every run
       - name: Save weekly history

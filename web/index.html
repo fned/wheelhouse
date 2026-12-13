@@ -397,7 +397,7 @@ function weeklyTable(){const w=W();if(!w)return'';loadWeekly();const recs=Object
  const pv=o=>num(o?.b)>0?num(o.b):num(o?.l);
  const res=(typ,r,cl)=>{if(!(cl>0))return'<span class="mut">open</span>';const itm=typ==='C'?cl>r.K:cl<r.K;return`<span class="tag ${itm?'bad':'good'}">${itm?'Bad':'Good'}</span>`};
  const pl=(typ,r,cl)=>{if(!(cl>0))return'';const v=(pv(r[typ==='C'?'c':'p'])-Math.max(0,typ==='C'?cl-r.K:r.K-cl))*100*n;return`<div class="${v<0?'bad':'good'}" style="font-size:13px">${v<0?'':'+'}${money(v)}</div>`};
- const body=recs.map(([e,r])=>{const cl=num(r.close),c=pv(r.c),p=pv(r.p);return`<tr><td class="l" data-l="Week ending"><b>${esc(fD(pd(e)))}</b><div class="mut" style="font-size:12px">recorded ${esc(String(r.at||'').slice(5).replace('-','/'))} ET</div></td>
+ const body=recs.map(([e,r])=>{const cl=num(r.close),c=pv(r.c),p=pv(r.p);return`<tr><td class="l" data-l="Week ending"><b>${esc(fD(pd(e)))}</b><div class="mut" style="font-size:12px">${r.src==='md'?`Mon ${esc(String(r.at||'').slice(5,10).replace('-','/'))} close · MarketData`:`recorded ${esc(String(r.at||'').slice(5).replace('-','/'))} ET`}</div></td>
   <td data-l="Stock then">${money(num(r.px),2)}</td><td data-l="ATM strike">${num(r.K)}</td>
   <td data-l="Call premium">${money(c,2)}<div class="mut" style="font-size:12px">${num(r.px)?pct(c/num(r.px)):''} · ${money(c*100*n)}</div></td>
   <td data-l="Put premium">${money(p,2)}<div class="mut" style="font-size:12px">${num(r.K)?pct(p/num(r.K)):''} · ${money(p*100*n)}</div></td>
