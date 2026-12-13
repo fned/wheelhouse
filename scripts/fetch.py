@@ -4,6 +4,20 @@
 import json, math, os, re, shutil, time
 from datetime import date, datetime, timedelta, timezone
 import yfinance as yf
+from zoneinfo import ZoneInfo
+
+# Weekly record: on the first market run of each week (from Monday 9:45 ET), store the
+# at-the-money call and put for that week's Friday expiry. Kept in history/weekly.json in the repo.
+ET = ZoneInfo('America/New_York')
+now_et = datetime.now(ET)
+HIST_PATH = 'history/weekly.json'
+try:
+    weekly = json.load(open(HIST_PATH))
+except Exception:
+    weekly = {}
+mins = now_et.hour * 60 + now_et.minute
+can_record = now_et.weekday() < 5 and 585 <= mins <= 960
+week_fri = (now_et.date() + timedelta(days=(4 - now_et.weekday()) % 7)) if now_et.weekday() < 5 else None
 
 def clean(s):
     return re.sub(r'[^A-Z0-9.\-]', '', s.upper())[:10]
@@ -78,6 +92,28 @@ for sym in syms:
                 time.sleep(0.3)
         except Exception as err:
             print(sym, 'options failed:', err)
+        if sym in watch:
+            wk = weekly.setdefault(sym, {})
+            # fill Friday's close for past weeks
+            closes = {x['d']: x['c'] for x in hist}
+            for e, rec in wk.items():
+                if 'close' not in rec and e in closes and (e < now_et.date().isoformat() or mins > 965):
+                    rec['close'] = round(closes[e], 2)
+            if can_record and week_fri:
+                cands = [e for e in exps if 0 <= (week_fri - datetime.strptime(e, '%Y-%m-%d').date()).days <= 1]
+                if cands:
+                    e = max(cands)
+                    if e not in wk:
+                        ch = exps[e]
+                        ks = sorted(float(k) for k in ch['C'] if k in ch['P'])
+                        if ks:
+                            K = min(ks, key=lambda k: abs(k - price))
+                            key = '%g' % K
+                            c, p_ = ch['C'][key], ch['P'][key]
+                            wk[e] = {'at': now_et.strftime('%Y-%m-%d %H:%M'), 'px': round(price, 2), 'K': K,
+                                     'c': {'b': c['b'], 'a': c['a'], 'l': c['l'], 'iv': c['iv']},
+                                     'p': {'b': p_['b'], 'a': p_['a'], 'l': p_['l'], 'iv': p_['iv']}}
+                            print('recorded week', sym, e, K)
         with open(f'site/data/{sym}.json', 'w') as f:
             json.dump({'sym': sym, 'at': int(time.time() * 1000), 'price': round(price, 4), 'prev': round(prev, 4), 'hi': round(hi, 4), 'lo': round(lo, 4),
                        'vol': int(vol), 'avol': int(avol),
@@ -94,6 +130,10 @@ try:
             json.dump({'usdcad': round(fx, 5), 'at': int(time.time() * 1000)}, f)
 except Exception as err:
     print('fx failed:', err)
+os.makedirs('history', exist_ok=True)
+with open(HIST_PATH, 'w') as f:
+    json.dump(weekly, f, separators=(',', ':'), sort_keys=True)
+shutil.copy(HIST_PATH, 'site/data/weekly.json')
 with open('site/data/watch.json', 'w') as f:
     json.dump({'syms': read_list('symbols.txt')}, f)
 with open('site/data/index.json', 'w') as f:
