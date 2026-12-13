@@ -49,6 +49,7 @@ nav a:hover:not([aria-current]){background:var(--soft)}
 .ccy{flex:none;order:3;margin-left:auto}.sync{order:2}.ccy button{min-height:34px;padding:4px 10px;font-size:14px}
 .sync{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
 .strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);max-width:1240px;margin:0 auto}
+.symsel{display:flex;align-items:center;gap:8px;margin:0}.symsel .lbl{margin:0}.symsel select{min-width:190px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:17px}
 .chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .chip button{border:0;background:none;color:inherit;font:inherit;padding:8px 6px 8px 14px;min-height:40px;cursor:pointer}
 .chip button.x{padding:8px 12px 8px 4px;color:var(--mut)}
@@ -403,8 +404,8 @@ function weeklyTable(){const w=W();if(!w)return'';loadWeekly();const recs=Object
   <td data-l="Friday close">${cl>0?money(cl,2):'<span class="mut">—</span>'}</td>
   <td data-l="Call">${res('C',r,cl)}${pl('C',r,cl)}</td><td data-l="Put">${res('P',r,cl)}${pl('P',r,cl)}</td></tr>`}).join('');
  return`<h2 class="sec">Monday at-the-money record: ${esc(w.sym)}</h2>
- <p class="mut" style="margin:6px 0 0">Every Monday the app saves the at-the-money call and put for that Friday, for every stock on your watchlist. P&amp;L is for ${n} contract${n>1?'s':''}.</p>
- ${!WK?'<p class="mut">Loading…</p>':body?`<div class="scroll"><table class="stack sec"><thead><tr><th class="l">Week ending</th><th>Stock then</th><th>ATM strike</th><th>Call premium</th><th>Put premium</th><th>Friday close</th><th>Call</th><th>Put</th></tr></thead><tbody>${body}</tbody></table></div>`:`<div class="empty sec">No records yet for ${esc(w.sym)}. The first one is saved on Monday after the market opens.</div>`}`}
+ <p class="mut" style="margin:6px 0 0">Every Monday at 10 AM ET the app saves the at-the-money call and put for that Friday, for every stock on your watchlist. P&amp;L is for ${n} contract${n>1?'s':''}.</p>
+ ${!WK?'<p class="mut">Loading…</p>':body?`<div class="scroll"><table class="stack sec"><thead><tr><th class="l">Week ending</th><th>Stock then</th><th>ATM strike</th><th>Call premium</th><th>Put premium</th><th>Friday close</th><th>Call</th><th>Put</th></tr></thead><tbody>${body}</tbody></table></div>`:`<div class="empty sec">No records yet for ${esc(w.sym)}. The first one is saved Monday at 10 AM ET.</div>`}`}
 
 function planCalc(w,P){const exp=P.basis==='this'?thisFri:P.basis==='next'?nextFri:sevenD,ks=kset(w,exp),K=ks[2+P.off],c=P.strat==='CC'?'C':'P';
  const ch=chOf(w.sym,exp),rx=ch?.exp?pd(ch.exp):exp,dd=Math.max(1,ddiff(T0,rx)),o=prem(w,exp,c,K),intr=Math.max(0,c==='C'?w.price-K:K-w.price);
@@ -551,7 +552,8 @@ async function runScan(){if(!D||busyF)return;busyF=true;const rows=[],syms=S.sca
  busyF=false;save();setLive(err?'err':'on',err);render()}
 async function syncWatch(){try{const r=await fetch('data/watch.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();let add=false;
  for(const x of(Array.isArray(j.syms)?j.syms:[]).map(sy).filter(Boolean))if(!S.watch.find(w=>w.sym===x)&&!S.hidden.includes(x)){S.watch.push({sym:x,price:0,iv:35,step:1,n:1,asof:''});add=true}
- if(add){save();render()}}catch(e){}}
+ if(add){save();render()}
+ const have=(Array.isArray(j.syms)?j.syms:[]).map(sy),miss=S.watch.map(w=>w.sym).filter(x=>!have.includes(x));if(miss.length&&gh.token)ghAdd('symbols.txt',miss).catch(()=>{})}catch(e){}}
 async function startLive(){setLive('on');fetch('data/fx.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const v=num(j?.usdcad);if(v>1&&v<2){FX=v;try{localStorage.setItem('wheelhouse.fx',v)}catch(e){}if(CAD)render()}}).catch(()=>{});await cloudPull();await syncWatch();await refresh();kick();if(!ticker)ticker=setInterval(()=>{if(document.visibilityState==='visible')refresh(null,true)},300000)}
 document.addEventListener('visibilitychange',()=>{if(API&&document.visibilityState==='visible'&&Date.now()-Math.max(0,...Object.values(L).map(x=>num(x?.at)))>600000)refresh(null,true).then(()=>kick())});
 function ghForm(){return`<details><summary>Sync across devices and add symbols (one-time GitHub key per device)</summary>
@@ -774,7 +776,7 @@ function vGrow(){const w=W();if(!w||!(w.price>0))return vChains();const G=S.gr,x
 /* ---------- render ---------- */
 const VIEWS={chains:vChains,plan:vPlan,strategy:vStrat,growth:vGrow,backcheck:vBack,research:vResearch,journal:vJournal,portfolio:vPortfolio,reports:vReports};
 const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'chains'};
-function strip(){$('#strip').innerHTML=S.watch.map(w=>`<span class="chip ${w.sym===S.cur?'on':''}"><button data-sym="${esc(w.sym)}" aria-pressed="${w.sym===S.cur}"><b>${esc(w.sym)}</b>${w.price?money(w.price,2):''}</button><button class="x" data-rm="${esc(w.sym)}" aria-label="Remove ${esc(w.sym)}">×</button></span>`).join('')+
+function strip(){$('#strip').innerHTML=(S.watch.length?`<label class="symsel"><span class="lbl">Stock</span><select id="symsel" aria-label="Selected stock">${S.watch.map(w=>`<option value="${esc(w.sym)}" ${w.sym===S.cur?'selected':''}>${esc(w.sym)}${w.price?'  ·  '+money(w.price,2):''}</option>`).join('')}</select></label><button class="btn ghost sm" data-rm="${esc(S.cur)}" aria-label="Remove ${esc(S.cur)} from watchlist">Remove</button>`:'')+
  `<form class="add" id="addf"><input name="sym" placeholder="Add symbol, e.g. AMD" aria-label="Stock symbol" required autocapitalize="characters" style="max-width:200px"><button class="btn">Add</button></form>`}
 function render(){document.querySelectorAll('[data-ccy]').forEach(b=>b.classList.toggle('on',(b.dataset.ccy==='CAD')===CAD));if(!S.watch.find(w=>w.sym===S.cur))S.cur=S.watch[0]?.sym||'';const r=route();
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.hash==='#'+r)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -785,6 +787,7 @@ document.addEventListener('change',e=>{const el=e.target,w=W();
  if(el.dataset.w&&w){const f=el.dataset.w,v=num(el.value);if(!(v>0))return render();w[f]=f==='n'?Math.max(1,Math.round(v)):v;if(f==='price'||f==='iv'){w.asof=ymd(T0);snap(w)}}
  else if(el.dataset.ov){const v=num(el.value);if(el.value===''||!(v>0))delete S.ov[el.dataset.ov];else S.ov[el.dataset.ov]=+v.toFixed(2)}
  else if(el.dataset.bc&&w){const b=S.bc[w.sym]||(S.bc[w.sym]={});b[el.dataset.bc]=num(el.value)||''}
+ else if(el.id==='symsel'){S.cur=el.value;pendingDel=null}
  else if(el.id==='jfilter'){jFilter=el.value;return render()}
  else if(el.hasAttribute('data-cash'))S.cash=num(el.value);
  else if(el.dataset.pl){const f=el.dataset.pl;S.plan[f]=f==='off'?+el.value:f==='amt'||f==='goal'?num(el.value):el.value}

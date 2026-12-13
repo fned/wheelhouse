@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import yfinance as yf
 from zoneinfo import ZoneInfo
 
-# Weekly record: on the first market run of each week (from Monday 9:45 ET), store the
+# Weekly record: on the first market run of each week from Monday 10:00 ET, store the
 # at-the-money call and put for that week's Friday expiry. Kept in history/weekly.json in the repo.
 ET = ZoneInfo('America/New_York')
 now_et = datetime.now(ET)
@@ -16,7 +16,7 @@ try:
 except Exception:
     weekly = {}
 mins = now_et.hour * 60 + now_et.minute
-can_record = now_et.weekday() < 5 and 585 <= mins <= 960
+can_record = now_et.weekday() < 5 and 600 <= mins <= 960
 week_fri = (now_et.date() + timedelta(days=(4 - now_et.weekday()) % 7)) if now_et.weekday() < 5 else None
 
 def clean(s):
