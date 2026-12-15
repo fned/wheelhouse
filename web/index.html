@@ -27,7 +27,8 @@
 --line:light-dark(#e4e4e4,#262626);--soft:light-dark(#f5f5f4,#141414);
 --mint:light-dark(#b8f5d0,#123224);--mintink:light-dark(#0b0b0b,#b8f5d0);
 --good:light-dark(#0a7a43,#7fe3ab);--goodbg:light-dark(#e3f9ec,#10291c);
---bad:light-dark(#c4262e,#ff7a7a);--badbg:light-dark(#fde8e8,#2f1414);--itm:light-dark(#f3f0e6,#1d1b14)}
+--bad:light-dark(#c4262e,#ff7a7a);--badbg:light-dark(#fde8e8,#2f1414);--itm:light-dark(#f3f0e6,#1d1b14);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23);--s7:light-dark(#6a4ce2,#9887ef);--s8:light-dark(#ec4647,#eb6263)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -140,7 +141,10 @@ input.lv::placeholder{color:var(--ink);opacity:1;font-weight:600}
 .own{font-size:15px;line-height:2}.cashl{display:inline;font-size:15px}.cashl input{display:inline-block;width:120px;min-height:36px;padding:4px 8px;margin:0}
 .png{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;border-top:1px solid light-dark(#0b0b0b22,#b8f5d033);padding-top:16px}
 .pv{font-family:"Space Grotesk";font-size:24px;font-weight:700}.pv small{font-family:Inter;font-weight:400;font-size:13px;opacity:.75}.bp{font-weight:600;font-size:14px;line-height:1.7}
-.kp3{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi .v.sm2{font-size:20px;white-space:normal}.kp4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.kp4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.kp3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp3{grid-template-columns:repeat(3,minmax(0,1fr))}.hseg{flex-wrap:wrap}.hseg button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px}.hsw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;flex:none}.hseg .hsw{margin:0}
+.hchart{position:relative}.htip{position:absolute;z-index:2;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px #0002;pointer-events:none;min-width:150px}
+.hrow{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;display:inline-flex;align-items:center}
+.kpi .v.sm2{font-size:20px;white-space:normal}.kp4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.kp4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.kp3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi .v.wrapv{white-space:normal}
 .adj summary{font-size:14px;min-height:36px;margin-top:8px}
 .cashin{font-family:"Space Grotesk";font-size:22px;font-weight:700;min-height:40px;padding:2px 8px;margin:2px 0}
@@ -378,7 +382,7 @@ function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
  <label>Close on Fri ${esc(fD(lastFri))}<input data-bc="p1" type="number" step="0.01" inputmode="decimal" value="${p1||''}" placeholder="e.g. 301.20"></label>
  <label>Implied volatility % then<input data-bc="iv" type="number" step="0.5" inputmode="decimal" value="${iv}"></label>
  <label>Contracts<input data-w="n" type="number" step="1" min="1" value="${n}"></label></div>`;
- if(!(p0>0&&p1>0))return head+`</div></section><section class="band"><div class="wrap"><div class="empty">Enter last Monday's price and Friday's close above to grade the 2 strikes above, 2 below and the at-the-money strike. With live prices on, Wheelhouse fills these in from last week's daily prices.</div>${weeklyTable()}</div></section>`;
+ if(!(p0>0&&p1>0))return head+`</div></section><section class="band"><div class="wrap">${histCard()}<div class="empty sec">Enter last Monday's price and Friday's close above to grade the 2 strikes above, 2 below and the at-the-money strike. With live prices on, Wheelhouse fills these in from last week's daily prices.</div>${weeklyTable()}</div></section>`;
  const ks=strikes(p0,w.step),cnt={C:0,P:0},atm={},tot={C:0,P:0};
  const tbl=c=>ks.slice().reverse().map(K=>{const o=prem(w,lastFri,c,K,p0,lastMon,iv),itm=c==='C'?p1>K:p1<K,intr=Math.max(0,c==='C'?p1-K:K-p1),pl=(o.p-intr)*100*n,isA=K===ks[2];
   if(isA)atm[c]=itm;else if(itm)cnt[c]++;tot[c]+=pl;
@@ -390,7 +394,7 @@ function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
  <div><div class="big">${cnt.C} of 4</div>calls ended in the money (bad)<br><small>ATM call: ${atm.C?'bad':'good'} · total ${sgn(tot.C)}</small></div>
  <div><div class="big">${cnt.P} of 4</div>puts ended in the money (bad)<br><small>ATM put: ${atm.P?'bad':'good'} · total ${sgn(tot.P)}</small></div>
  <div><div class="big">${((p1/p0-1)*100).toFixed(1)}%</div>stock move Mon to Fri<br><small>${money(p0,2)} → ${money(p1,2)}</small></div></div></div></section>
- <section class="band"><div class="wrap"><div class="g2">${T('Calls',tC)}${T('Puts',tP)}</div>
+ <section class="band"><div class="wrap">${histCard()}<div class="g2 sec">${T('Calls',tC)}${T('Puts',tP)}</div>
  <p class="note">${h0&&!b.p0?'Prices are last week\'s first open and last close from Yahoo Finance. ':''}"Sold at" is estimated from Monday's price and today's implied volatility (expired chains can't be downloaded), unless you type the real premium you saw. P&amp;L = premium kept minus what you'd owe at expiry, for ${n} contract${n>1?'s':''}. The 4 = two strikes above and two below; the ATM strike is graded separately.</p>
  ${all?`<h3 class="sec">Other symbols last week</h3><table class="stack"><thead><tr><th class="l">Symbol</th><th>Mon → Fri</th><th>Bad calls</th><th>Bad puts</th></tr></thead><tbody>${all}</tbody></table>`:''}${weeklyTable()}</div></section>`}
 let WK=null,WKL=0;
@@ -775,6 +779,71 @@ function vGrow(){const w=W();if(!w||!(w.price>0))return vChains();const G=S.gr,x
  <p class="note">Assumes the stock price and this week's premium stay the same all year, you sell the same strike every week, and only whole contracts are sold; leftover cash waits until it covers another one. Covered calls count the shares you buy at today's price. In-the-money strikes count only their time value. Assignment, taxes and commissions aren't included. Real results will differ. Not financial advice.</p>
  </div></section>`}
 
+/* ---------- price history chart (Back-check) ---------- */
+const HPS=[['d1','1D'],['w1','1W'],['m1','1M'],['m3','3M'],['m6','6M'],['ytd','YTD'],['y1','1Y'],['y2','2Y']],HDAYS={m1:30,m3:91,m6:182,y1:365,y2:730};
+const CHD={},CHL={};let HP='all',HSER=null;
+function loadChart(sym){if(CHD[sym]||CHL[sym])return;CHL[sym]=1;fetch(`data/${encodeURIComponent(sym)}.chart.json?t=${Date.now()}`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{CHD[sym]=j&&Array.isArray(j.daily)?j:{daily:[],d1:[],w1:[]}}).catch(()=>{CHD[sym]={daily:[],d1:[],w1:[]}}).finally(()=>{CHL[sym]=0;if(route()==='backcheck')render()})}
+const tms=t=>t.length>10?new Date(t).getTime():pd(t).getTime();
+function hSeries(C,k){const D=(C.daily||[]).map(x=>({t:x.t,ms:tms(x.t),c:num(x.c),h:num(x.h)||num(x.c),l:num(x.l)||num(x.c)})).filter(x=>x.c>0);
+ if(k==='d1'||k==='w1')return(C[k]||[]).map(x=>({t:x.t,ms:tms(x.t),c:num(x.c),h:num(x.h)||num(x.c),l:num(x.l)||num(x.c)})).filter(x=>x.c>0);
+ if(k==='max')return D;const end=D.length?D[D.length-1].ms:Date.now();
+ const st=k==='ytd'?new Date(new Date(end).getFullYear(),0,1).getTime():end-HDAYS[k]*864e5;return D.filter(x=>x.ms>=st)}
+function hStats(a){if(a.length<2)return null;const n=a.length,cur=a[n-1].c,lo=Math.min(...a.map(x=>x.l)),hi=Math.max(...a.map(x=>x.h)),k=Math.max(2,Math.round(n/15));
+ const pl=[],ph=[];for(let i=k;i<n-k;i++){const win=a.slice(i-k,i+k+1);if(a[i].l<=Math.min(...win.map(x=>x.l)))pl.push(a[i].l);if(a[i].h>=Math.max(...win.map(x=>x.h)))ph.push(a[i].h)}
+ const below=pl.filter(v=>v<cur),above=ph.filter(v=>v>cur);
+ return{lo,hi,cur,first:a[0].c,chg:cur/a[0].c-1,sup:below.length?Math.max(...below):lo,res:above.length?Math.min(...above):hi}}
+function hLastYear(C,k,a){const D=hSeries(C,'max');if(k==='max'||!a.length||D.length<300)return null;
+ let s0,e0;if(k==='d1'){const e=D[D.length-1].ms;e0=e-365*864e5;s0=e0-864e5*1.5}else{s0=a[0].ms-365*864e5;e0=a[a.length-1].ms-365*864e5}
+ if(k==='w1'){e0=D[D.length-1].ms-365*864e5;s0=e0-7*864e5}
+ const ly=D.filter(x=>x.ms>=s0&&x.ms<=e0);if(ly.length<2)return null;const chg=ly[ly.length-1].c/ly[0].c-1;
+ const cur=k==='d1'||k==='w1'?D.filter(x=>x.ms>=D[D.length-1].ms-(k==='d1'?1.5:7)*864e5):a;
+ const rs=(s,m=30)=>[...Array(m)].map((_,i)=>s[Math.round(i*(s.length-1)/(m-1))].c/s[0].c);
+ let corr=null;if(cur.length>=4&&ly.length>=4){const x=rs(cur),y=rs(ly),mx=x.reduce((p,v)=>p+v,0)/x.length,my=y.reduce((p,v)=>p+v,0)/y.length;let sxy=0,sx=0,sy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sx+=(v-mx)**2;sy+=(y[i]-my)**2});corr=sx&&sy?sxy/Math.sqrt(sx*sy):null}
+ const thisChg=cur[cur.length-1].c/cur[0].c-1,same=Math.sign(chg)===Math.sign(thisChg);
+ const verdict=corr!=null?(corr>=0.5&&same?'Similar':corr<=-0.3||!same?'Different':'Mixed'):(same?'Same direction':'Opposite');
+ return{chg,corr,verdict,from:ly[0].t,to:ly[ly.length-1].t}}
+function histCard(){const w=W();if(!w)return'';loadChart(w.sym);const C=CHD[w.sym];
+ const btn=(k,l,i)=>`<button data-hp="${k}" class="${HP===k?'on':''}">${i!=null?`<i class="hsw" style="background:var(--s${i+1})"></i>`:''}${l}</button>`;
+ const seg=`<div class="seg hseg" role="group" aria-label="History period">${btn('all','All')}${HPS.map(([k,l],i)=>btn(k,l,i)).join('')}${btn('max','Max')}</div>`;
+ if(!C)return`<div class="card sec"><div class="ch"><h2>${esc(w.sym)} price history</h2></div>${seg}<p class="mut">Loading…</p></div>`;
+ if(!(C.daily||[]).length)return`<div class="card sec"><div class="ch"><h2>${esc(w.sym)} price history</h2></div><p class="mut">No history yet for ${esc(w.sym)}. It appears after the next price run.</p></div>`;
+ const rows=[...HPS,['max','Max']].map(([k,l],i)=>{const a=hSeries(C,k),st=hStats(a),ly=st?hLastYear(C,k,a):null;return{k,l,i:k==='max'?null:i,a,st,ly}});
+ const pc=v=>`<span class="${v<0?'bad':'good'}">${v<0?'−':'+'}${Math.abs(v*100).toFixed(1)}%</span>`;
+ const tb=rows.filter(r=>r.st).map(r=>`<tr class="${HP===r.k?'atm':''}"><td class="l"><button class="hrow" data-hp="${r.k}">${r.i!=null?`<i class="hsw" style="background:var(--s${r.i+1})"></i>`:'<i class="hsw" style="background:var(--mut)"></i>'}<b>${r.l}</b></button></td><td>${pc(r.st.chg)}</td><td>${money(r.st.lo,2)}</td><td>${money(r.st.hi,2)}</td><td>${money(r.st.sup,2)}</td><td>${money(r.st.res,2)}</td>
+  <td>${r.ly?pc(r.ly.chg):'<span class="mut">—</span>'}</td><td class="l">${r.ly?`<span class="tag ${r.ly.verdict==='Similar'||r.ly.verdict==='Same direction'?'good':r.ly.verdict==='Mixed'?'n':'bad'}">${r.ly.verdict}</span>${r.ly.corr!=null?` <span class="mut" style="font-size:12px">shape match ${(r.ly.corr*100).toFixed(0)}%</span>`:''}`:'<span class="mut">n/a</span>'}</td></tr>`).join('');
+ HSER=rows;
+ return`<div class="card sec"><div class="ch"><h2>${esc(w.sym)} price history</h2><span class="mut">${HP==='all'?'% change over each period, start to now':'tap or hover the chart for prices'}</span></div>
+ ${seg}<div id="hchart" class="hchart" style="margin-top:12px"></div>
+ <div class="scroll" style="margin-top:10px"><table style="white-space:nowrap"><thead><tr><th class="l">Period</th><th>Change</th><th>Low</th><th>High</th><th>Support</th><th>Resistance</th><th>Same period last yr</th><th class="l">Pattern vs last yr</th></tr></thead><tbody>${tb}</tbody></table></div>
+ <p class="note">Support is the highest recent swing low below today's price and resistance the lowest swing high above it, within that period (the period's low or high if there is none). "Same period last yr" is the change over the same dates a year earlier; the shape match compares the two price paths (100% = moved the same way). 1D and 1W use intraday prices, longer periods use daily closes. Not financial advice.</p></div>`}
+function drawHist(){const el=$('#hchart');if(!el||!HSER)return;const W0=Math.max(300,el.clientWidth),H0=W0<520?240:300,pl=W0<520?48:60,pr=12,pt=12,pb=26;
+ const tip=`<div class="htip" hidden></div>`;let svg='',move=null;
+ const fmtT=t=>t.length>10?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):pd(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+ if(HP==='all'){const S=HSER.filter(r=>r.i!=null&&r.st&&r.a.length>1).map(r=>({...r,p:r.a.map(x=>x.c/r.a[0].c-1)}));let y0=Math.min(0,...S.flatMap(s=>s.p)),y1=Math.max(0,...S.flatMap(s=>s.p));const pad=(y1-y0||.01)*.08;y0-=pad;y1+=pad;
+  const X=f=>pl+f*(W0-pl-pr),Y=v=>pt+(y1-v)/(y1-y0)*(H0-pt-pb);const yt=[y0+pad,0,y1-pad].filter((v,i,a)=>a.findIndex(u=>Math.abs(u-v)<(y1-y0)*.1)===i);
+  svg=`${yt.map(v=>`<line x1="${pl}" x2="${W0-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${pl-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" fill="var(--mut)">${(v*100).toFixed(1)}%</text>`).join('')}
+  ${S.map(s=>`<path d="${s.p.map((v,j)=>`${j?'L':'M'}${X(j/(s.p.length-1)).toFixed(1)},${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="var(--s${s.i+1})" stroke-width="2" stroke-linejoin="round"/>`).join('')}
+  <text x="${pl}" y="${H0-8}" fill="var(--mut)">Start of each period</text><text x="${W0-pr}" y="${H0-8}" text-anchor="end" fill="var(--mut)">Now</text><line class="hx" y1="${pt}" y2="${H0-pb}" stroke="var(--ink)" opacity="0" stroke-dasharray="3 3"/>`;
+  move=(f,tipEl,line,px)=>{line.setAttribute('x1',X(f));line.setAttribute('x2',X(f));line.setAttribute('opacity',.5);
+   tipEl.innerHTML=`<b>${Math.round(f*100)}% through each period</b>`+S.map(s=>{const j=Math.round(f*(s.p.length-1)),v=s.p[j];return`<div><i class="hsw" style="background:var(--s${s.i+1})"></i>${s.l} <span style="float:right;margin-left:12px">${v<0?'−':'+'}${Math.abs(v*100).toFixed(1)}% · ${money(s.a[j].c,2)}</span></div>`}).join('')}}
+ else{const r=HSER.find(x=>x.k===HP);if(!r||!r.st){el.innerHTML='<p class="mut">Not enough data for this period.</p>';return}const a=r.a,n=a.length,col=r.i!=null?`var(--s${r.i+1})`:'var(--ink)';
+  let y0=Math.min(r.st.lo,r.st.sup),y1=Math.max(r.st.hi,r.st.res);const pad=(y1-y0||1)*.06;y0-=pad;y1+=pad;
+  const X=j=>pl+j/(n-1)*(W0-pl-pr),Y=v=>pt+(y1-v)/(y1-y0)*(H0-pt-pb);const iL=a.findIndex(x=>x.l===r.st.lo),iH=a.findIndex(x=>x.h===r.st.hi);
+  const hl=(v,lab,dy)=>`<line x1="${pl}" x2="${W0-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--mut)" stroke-dasharray="5 4"/><text x="${W0-pr-4}" y="${(Y(v)+dy).toFixed(1)}" text-anchor="end" fill="var(--mut)">${lab} ${money(v,2)}</text>`;
+  const xl=[0,Math.round((n-1)/2),n-1];
+  svg=`${[y0+pad,(y0+y1)/2,y1-pad].map(v=>`<text x="${pl-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" fill="var(--mut)">${money(v,v<20?2:0)}</text>`).join('')}
+  ${hl(r.st.res,'Resistance',-5)}${hl(r.st.sup,'Support',14)}
+  <path d="${a.map((x,j)=>`${j?'L':'M'}${X(j).toFixed(1)},${Y(x.c).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="${X(iH).toFixed(1)}" cy="${Y(r.st.hi).toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(iL).toFixed(1)}" cy="${Y(r.st.lo).toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+  ${xl.map((j,q)=>`<text x="${X(j).toFixed(1)}" y="${H0-8}" text-anchor="${q===0?'start':q===2?'end':'middle'}" fill="var(--mut)">${esc(fmtT(a[j].t))}</text>`).join('')}
+  <line class="hx" y1="${pt}" y2="${H0-pb}" stroke="var(--ink)" opacity="0" stroke-dasharray="3 3"/><circle class="hd" r="5" fill="${col}" stroke="var(--bg)" stroke-width="2" opacity="0"/>`;
+  move=(f,tipEl,line,px)=>{const j=Math.round(f*(n-1)),x=a[j];line.setAttribute('x1',X(j));line.setAttribute('x2',X(j));line.setAttribute('opacity',.5);const d=el.querySelector('.hd');d.setAttribute('cx',X(j));d.setAttribute('cy',Y(x.c));d.setAttribute('opacity',1);
+   tipEl.innerHTML=`<b>${esc(fmtT(x.t))}</b><div>Close ${money(x.c,2)} <span class="${x.c<a[0].c?'bad':'good'}">(${x.c<a[0].c?'−':'+'}${Math.abs((x.c/a[0].c-1)*100).toFixed(1)}%)</span></div><div class="mut">High ${money(x.h,2)} · Low ${money(x.l,2)}</div>`}}
+ el.innerHTML=`<svg viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}" role="img" aria-label="Price history chart" style="display:block;width:100%;height:auto;font:12px Inter,sans-serif;touch-action:pan-y">${svg}</svg>${tip}`;
+ const sv=el.querySelector('svg'),tipEl=el.querySelector('.htip'),line=el.querySelector('.hx');
+ const on=e=>{const b=sv.getBoundingClientRect(),px=(e.clientX-b.left)*W0/b.width,f=Math.min(1,Math.max(0,(px-pl)/(W0-pl-pr)));move(f,tipEl,line,px);tipEl.hidden=false;const tw=tipEl.offsetWidth,lx=e.clientX-el.getBoundingClientRect().left;tipEl.style.left=Math.max(0,Math.min(el.clientWidth-tw,lx+(lx>el.clientWidth/2?-tw-14:14)))+'px';tipEl.style.top='8px'};
+ sv.addEventListener('pointermove',on);sv.addEventListener('pointerdown',on);sv.addEventListener('pointerleave',()=>{tipEl.hidden=true;line.setAttribute('opacity',0);el.querySelector('.hd')?.setAttribute('opacity',0)})}
+
 /* ---------- render ---------- */
 const VIEWS={chains:vChains,plan:vPlan,strategy:vStrat,growth:vGrow,backcheck:vBack,research:vResearch,journal:vJournal,portfolio:vPortfolio,reports:vReports};
 const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'chains'};
@@ -782,7 +851,8 @@ function strip(){$('#strip').innerHTML=(S.watch.length?`<label class="symsel"><s
  `<form class="add" id="addf"><input name="sym" placeholder="Add symbol, e.g. AMD" aria-label="Stock symbol" required autocapitalize="characters" style="max-width:200px"><button class="btn">Add</button></form>`}
 function render(){document.querySelectorAll('[data-ccy]').forEach(b=>b.classList.toggle('on',(b.dataset.ccy==='CAD')===CAD));if(!S.watch.find(w=>w.sym===S.cur))S.cur=S.watch[0]?.sym||'';const r=route();
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.hash==='#'+r)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- strip();$('#view').innerHTML=VIEWS[r]()}
+ strip();$('#view').innerHTML=VIEWS[r]();if(r==='backcheck')drawHist()}
+addEventListener('resize',()=>{if(route()==='backcheck')drawHist()});
 function snap(w){const a=S.snaps[w.sym]||(S.snaps[w.sym]=[]),d=ymd(T0),i=a.findIndex(s=>s.d===d),s={d,p:w.price,iv:w.iv};if(i>=0)a[i]=s;else a.push(s);if(a.length>120)a.shift()}
 
 document.addEventListener('change',e=>{const el=e.target,w=W();
@@ -819,6 +889,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(ds.sym){S.cur=ds.sym;save();render()}
  else if(ds.nstep||ds.nset){const w=W();if(w){w.n=Math.max(1,ds.nset?+ds.nset:w.n+(+ds.nstep));save();render()}}
  else if(ds.rm){if(pendingDel!=='rm'+ds.rm){pendingDel='rm'+ds.rm;b.textContent='Remove?';return}S.watch=S.watch.filter(w=>w.sym!==ds.rm);if(!S.hidden.includes(ds.rm))S.hidden.push(ds.rm);pendingDel=null;save();render()}
+ else if(ds.hp){HP=ds.hp;render()}
  else if(ds.sgpick){S.st.strat=ds.sgpick;save();render();scrollTo(0,0)}
  else if(ds.xp){S.xp=ds.xp;save();render()}
  else if(ds.rep){S.rep=ds.rep;save();render()}

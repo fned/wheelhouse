@@ -40,6 +40,29 @@ shutil.rmtree('site', ignore_errors=True)
 shutil.copytree('web', 'site')
 os.makedirs('site/data', exist_ok=True)
 
+def write_chart(sym, t):
+    # price history for the Back-check chart: today's 5-minute bars, last week's 30-minute bars,
+    # daily for the last 2.5 years and weekly before that
+    out = {'sym': sym, 'at': int(time.time() * 1000)}
+    def bars(df, fmt):
+        return [{'t': idx.strftime(fmt), 'c': round(num(r['Close']), 4), 'h': round(num(r['High']), 4), 'l': round(num(r['Low']), 4)}
+                for idx, r in df.iterrows() if num(r['Close']) > 0]
+    out['d1'] = bars(t.history(period='1d', interval='5m', auto_adjust=False), '%Y-%m-%dT%H:%M')
+    out['w1'] = bars(t.history(period='5d', interval='30m', auto_adjust=False), '%Y-%m-%dT%H:%M')
+    dly = bars(t.history(period='max', interval='1d', auto_adjust=False), '%Y-%m-%d')
+    cut = (date.today() - timedelta(days=930)).isoformat()
+    old = [x for x in dly if x['t'] < cut]
+    wk, cur = [], None
+    for x in old:
+        k = datetime.strptime(x['t'], '%Y-%m-%d').isocalendar()[:2]
+        if cur and cur[0] == k:
+            b = cur[1]; b['c'] = x['c']; b['h'] = max(b['h'], x['h']); b['l'] = min(b['l'], x['l'])
+        else:
+            cur = (k, dict(x)); wk.append(cur[1])
+    out['daily'] = wk + [x for x in dly if x['t'] >= cut]
+    with open(f'site/data/{sym}.chart.json', 'w') as f:
+        json.dump(out, f, separators=(',', ':'))
+
 today = date.today()
 ok = []
 for sym in syms:
@@ -114,6 +137,11 @@ for sym in syms:
                                      'c': {'b': c['b'], 'a': c['a'], 'l': c['l'], 'iv': c['iv']},
                                      'p': {'b': p_['b'], 'a': p_['a'], 'l': p_['l'], 'iv': p_['iv']}}
                             print('recorded week', sym, e, K)
+        if sym in watch:
+            try:
+                write_chart(sym, t)
+            except Exception as err:
+                print(sym, 'chart failed:', err)
         with open(f'site/data/{sym}.json', 'w') as f:
             json.dump({'sym': sym, 'at': int(time.time() * 1000), 'price': round(price, 4), 'prev': round(prev, 4), 'hi': round(hi, 4), 'lo': round(lo, 4),
                        'vol': int(vol), 'avol': int(avol),
