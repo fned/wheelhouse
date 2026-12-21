@@ -398,7 +398,7 @@ function vBack(){const w=W();if(!w)return vChains();const b=S.bc[w.sym]||{};
  <p class="note">${h0&&!b.p0?'Prices are last week\'s first open and last close from Yahoo Finance. ':''}"Sold at" is estimated from Monday's price and today's implied volatility (expired chains can't be downloaded), unless you type the real premium you saw. P&amp;L = premium kept minus what you'd owe at expiry, for ${n} contract${n>1?'s':''}. The 4 = two strikes above and two below; the ATM strike is graded separately.</p>
  ${all?`<h3 class="sec">Other symbols last week</h3><table class="stack"><thead><tr><th class="l">Symbol</th><th>Mon → Fri</th><th>Bad calls</th><th>Bad puts</th></tr></thead><tbody>${all}</tbody></table>`:''}${weeklyTable()}</div></section>`}
 let WK=null,WKL=0;
-function loadWeekly(){if(WK||WKL)return;WKL=1;fetch('data/weekly.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{WK=j&&typeof j==='object'?j:{}}).catch(()=>{WK={}}).finally(()=>{WKL=0;if(route()==='backcheck')render()})}
+function loadWeekly(force){if((WK&&!force)||WKL)return;WKL=1;fetch('data/weekly.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object')WK=j;else if(!WK)WK={}}).catch(()=>{if(!WK)WK={}}).finally(()=>{WKL=0;if(route()==='backcheck')render()})}
 function weeklyTable(){const w=W();if(!w)return'';loadWeekly();const recs=Object.entries(WK?.[w.sym]||{}).filter(([e])=>dt(e)).sort((a,b)=>b[0].localeCompare(a[0])),n=w.n||1;
  const pv=o=>num(o?.b)>0?num(o.b):num(o?.l);
  const res=(typ,r,cl)=>{if(!(cl>0))return'<span class="mut">open</span>';const itm=typ==='C'?cl>r.K:cl<r.K;return`<span class="tag ${itm?'bad':'good'}">${itm?'Bad':'Good'}</span>`};
@@ -550,7 +550,7 @@ async function refresh(list,quiet){if(!D||busyF)return;busyF=true;const syms=lis
  await Promise.all(syms.map(s=>fetchSym(s).then(d=>{apply(s,d);pend.delete(s)},e=>{if(e.missing)miss.push(s);else err=e.message})));
  const fresh=miss.filter(s=>!pend.has(s));
  if(fresh.length){try{await ghAdd('symbols.txt',fresh);fresh.forEach(s=>pend.add(s));tries=0}catch(e){err=e.message==='nokey'?`${fresh.join(', ')} ${fresh.length>1?"aren't":"isn't"} in your price list yet. Add your GitHub key at the bottom of the page so Wheelhouse can add symbols for you.`:e.message}}
- saveL();save();busyF=false;setLive(err?'err':'on',err);render();poll()}
+ loadWeekly(true);saveL();save();busyF=false;setLive(err?'err':'on',err);render();poll()}
 async function runScan(){if(!D||busyF)return;busyF=true;const rows=[],syms=S.scanList,miss=[];setLive('busy','Loading scan…');
  await Promise.all(syms.map(s=>fetchSym(s).then(d=>{const x={};for(const[k,ch]of Object.entries(d.ch)){const ks=Object.keys(ch.C).map(Number);if(!ks.length)continue;const K=nearK(ks,d.price);x[k]={K,c:bidOf(ch.C[K]),p:bidOf(ch.P[K]),exp:ch.exp}}rows.push({sym:s,price:d.price,x})},e=>{if(e.missing)miss.push(s)})));
  S.scan={at:Date.now(),rows};let err='';
