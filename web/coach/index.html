@@ -196,7 +196,8 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mut);border-top:1px solid 
 <main class="wrap" id="view"></main>
 <footer><div class="wrap">
  <p>Prices come from the Wheelhouse price run and are delayed about 15 minutes, refreshed every 15 minutes in market hours. Day volume is compared with the 3-month average, so early in the day "relative volume" reads low. Setup matches use daily data, so treat them as a shortlist to check on a live 1- and 5-minute chart, not as signals.</p>
- <p>Win rates, reward-to-risk and trades per month are teaching assumptions, not results. Most day traders lose money. Practise on paper first. Not financial advice. Your watchlist, journal and settings are saved on this device. <a href="../">Back to Wheelhouse</a></p>
+ <p>Win rates, reward-to-risk and trades per month are teaching assumptions, not results. Most day traders lose money. Practise on paper first. Not financial advice. <span id="syncst">Your watchlist, journal and settings are saved on this device.</span> <a href="../">Back to Wheelhouse</a></p>
+ <div id="ghbox" style="margin-top:12px"></div>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -220,11 +221,17 @@ function session(){const t=etNow();if(['Sat','Sun'].includes(t.wd))return{t,open
  if(t.min<960)return{t,open:true,txt:'Market open'};if(t.min<1200)return{t,open:false,txt:'After hours'};return{t,open:false,txt:'Market closed'}}
 
 /* ---------------- state ---------------- */
-const KEY='daybreak.v1';
-const seed=()=>({acct:10000,risk:1,exp:'new',type:'margin',maxDay:2,maxTrades:4,watch:['SPY','AAPL','NVDA','AMD','TSLA'].map(s=>({sym:s,note:''})),journal:[],routine:{},pick:{}});
-let S;try{S={...seed(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S=seed()}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let gh={};try{gh=JSON.parse(localStorage.getItem('wheelhouse.v1.gh'))||{}}catch(e){}
+const KEY='daybreak.v1',GHK='wheelhouse.v1.gh';
+const seed=()=>({ts:0,acct:10000,risk:1,exp:'new',type:'margin',maxDay:2,maxTrades:4,watch:['SPY','AAPL','NVDA','AMD','TSLA'].map(s=>({sym:s,note:''})),journal:[],routine:{},pick:{}});
+function norm(o){const d=seed(),r=o&&typeof o==='object'?o:{};
+ const w=Array.isArray(r.watch)?r.watch.map(x=>({sym:sy(x?.sym),note:String(x?.note||'').slice(0,200)})).filter(x=>x.sym):d.watch;
+ return{...d,...r,ts:num(r.ts),acct:clamp(num(r.acct)||d.acct,100,1e8),risk:clamp(num(r.risk)||d.risk,.1,5),maxDay:clamp(num(r.maxDay)||d.maxDay,.5,20),maxTrades:clamp(Math.round(num(r.maxTrades)||d.maxTrades),1,50),watch:w,journal:Array.isArray(r.journal)?r.journal:[],routine:r.routine&&typeof r.routine==='object'?r.routine:{},pick:r.pick&&typeof r.pick==='object'?r.pick:{}}}
+let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=seed()}
+const save=()=>{S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{cloudQueue()}catch(e){}};
+let gh={};
+function loadGh(){try{gh=JSON.parse(localStorage.getItem(GHK))||{}}catch(e){gh={}}
+ if(!gh.repo){const h=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),p=location.pathname.split('/').filter(Boolean)[0];if(h)gh.repo=h[1]+'/'+(p&&!p.includes('.')?p:h[1]+'.github.io')}}
+loadGh();
 
 /* ---------------- the 10 strategies ----------------
    w = assumed win rate, rr = reward:risk on winners, stop = typical stop distance as a share of price,
@@ -379,6 +386,43 @@ async function ghAdd(syms){if(!gh.token||!gh.repo)throw new Error('nokey');
  const all=[...new Set([...cur,...syms])];if(all.length===cur.length&&sha)return false;
  const p=await fetch(u,{method:'PUT',headers:hd,body:JSON.stringify({message:`Add ${syms.join(', ')} to scan.txt`,content:btoa(all.join(' ')+'\n'),...(sha?{sha}:{})})});
  if(!p.ok)throw new Error('GitHub refused the change ('+p.status+')');return true}
+
+/* ---------------- sync across devices: daybreak.json in <owner>/wheelhouse-data ---------------- */
+let cloudSha=null,cloudT=null,cloudBusy=false,cloudAgain=false;
+const dataRepo=()=>gh.data||(gh.repo?gh.repo.split('/')[0]+'/wheelhouse-data':'');
+const b64e=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghH=()=>({Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'});
+function cloudStatus(t){const el=$('#syncst');if(el)el.textContent=t?`Sync: ${t}.`:'Your watchlist, journal and settings are saved on this device.'}
+async function cloudPull(){loadGh();if(!gh.token||!dataRepo())return;
+ try{const r=await fetch(`https://api.github.com/repos/${dataRepo()}/contents/daybreak.json?t=${Date.now()}`,{headers:ghH(),cache:'no-store'});
+  if(r.status===404){cloudSha=null;if(!S.ts){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}return cloudPush()}
+  if(!r.ok)return cloudStatus(r.status===401||r.status===403?'GitHub key refused (needs wheelhouse-data access)':'error '+r.status);
+  const j=await r.json();cloudSha=j.sha;const remote=JSON.parse(b64d(j.content||''));
+  if(num(remote.ts)>num(S.ts)){S=norm(remote);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();if(['watch','find'].includes(route()))refresh(route());cloudStatus('Synced')}
+  else if(num(S.ts)>num(remote.ts))cloudPush();else cloudStatus('Synced')}catch(e){cloudStatus('paused (offline?)')}}
+async function cloudPush(){loadGh();if(!gh.token||!dataRepo())return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
+ try{const put=()=>fetch(`https://api.github.com/repos/${dataRepo()}/contents/daybreak.json`,{method:'PUT',headers:ghH(),body:JSON.stringify({message:'Sync Daybreak '+new Date().toISOString(),content:b64e(JSON.stringify(S)),...(cloudSha?{sha:cloudSha}:{})})});
+  let r=await put();
+  if(r.status===409||r.status===422){const g=await fetch(`https://api.github.com/repos/${dataRepo()}/contents/daybreak.json?t=${Date.now()}`,{headers:ghH(),cache:'no-store'});
+   if(g.ok){const j=await g.json();cloudSha=j.sha;const remote=JSON.parse(b64d(j.content||''));if(num(remote.ts)>num(S.ts)){S=norm(remote);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();cloudBusy=false;return cloudStatus('Synced')}}r=await put()}
+  if(r.ok){cloudSha=(await r.json()).content?.sha||cloudSha;cloudStatus('Synced '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))}
+  else cloudStatus(r.status===401||r.status===403||r.status===404?'GitHub key needs Contents read/write on wheelhouse-data':'error '+r.status)}
+ catch(e){cloudStatus('paused (offline?)')}
+ cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudPush()}}
+function cloudQueue(){if(!gh.token)return;clearTimeout(cloudT);cloudT=setTimeout(cloudPush,2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudPull();else if(cloudT){clearTimeout(cloudT);cloudPush()}});
+function drawGh(){const box=$('#ghbox');if(!box)return;
+ box.innerHTML=`<details><summary style="cursor:pointer;font-weight:600">Sync across devices (same GitHub key as Wheelhouse)</summary>
+  <p style="margin:8px 0">Saves your Daybreak watchlist, journal, routine and settings to <b>daybreak.json</b> in your private <b>wheelhouse-data</b> repo. Uses the same GitHub key as Wheelhouse (paste it here too if you installed Daybreak as its own home-screen app).</p>
+  <div class="form" style="margin-top:8px"><label class="f">Repository<input id="ghrepo" type="text" value="${esc(gh.repo||'')}" placeholder="yourname/wheelhouse" autocapitalize="off"></label>
+   <label class="f">GitHub key<input id="ghtok" type="password" value="${gh.token?'••••••••':''}" placeholder="github_pat_…" autocapitalize="off" autocomplete="off"></label></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" id="ghsave">Save key</button><span id="ghmsg" class="mut">${gh.token?'Key saved on this device.':''}</span></div></details>`;
+ $('#ghsave').onclick=()=>{const r=$('#ghrepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/[^\w.\-\/]/g,''),t=$('#ghtok').value.trim();
+  if(/^[\w.\-]+\/[\w.\-]+$/.test(r))gh.repo=r;if(t&&!t.startsWith('•'))gh.token=t.replace(/[^\w]/g,'');
+  try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}
+  $('#ghmsg').textContent=gh.token?'Key saved on this device. Syncing…':'Paste a key first.';
+  if(gh.token)cloudPull()}}
 
 /* ---------------- shell ---------------- */
 const ICON={
@@ -585,7 +629,8 @@ function vCoach(){const st=stage(),id=location.hash.split('/')[1],sel=ST.find(s=
  <div class="sec"><h2>Coaching from your journal</h2></div><div class="card" id="c-fb">${feedback()}</div>
  <div class="sec"><h2>Today’s routine</h2><small>Resets each day</small></div>
  <div class="grid routine" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${ROUTINE.map(([h,items],gi)=>`<div class="card"><h3>${h}</h3>${items.map((t,ii)=>{const k=gi+'.'+ii;return`<label><input type="checkbox" data-rt="${k}" ${done.includes(k)?'checked':''}><span>${esc(t)}</span></label>`}).join('')}</div>`).join('')}</div>`}
-function readPick(){const p=S.pick;p.strat=$('#c-strat').value;p.sym=sy($('#c-sym').value);p.entry=$('#c-entry').value;p.stop=$('#c-stop').value;p.target=$('#c-target').value;save();return p}
+function readPick(){const p=S.pick,n={strat:$('#c-strat').value,sym:sy($('#c-sym').value),entry:$('#c-entry').value,stop:$('#c-stop').value,target:$('#c-target').value};
+ if(Object.keys(n).some(k=>p[k]!==n[k])){Object.assign(p,n);save()}return p}
 function drawCheck(){const out=$('#c-out');if(!out)return;const p=readPick(),s=ST.find(z=>z.id===p.strat),side=p.side||'long',x=D[p.sym]?.x;
  if(p.sym&&!D[p.sym])load(p.sym).then(()=>route()==='coach'&&drawCheck());
  $('#c-el').textContent=s.options?'Entry (option premium)':'Entry';
@@ -675,7 +720,7 @@ bind.journal=()=>{
 /* ---------------- start ---------------- */
 tick();setInterval(tick,30000);
 setInterval(()=>{if(session().open&&!document.hidden&&['watch','find'].includes(route())){Object.keys(D).forEach(k=>D[k].t=0);refresh(route())}},5*6e4);
-render();loadIndex().then(()=>route()==='watch'&&render());
+drawGh();render();cloudPull();loadIndex().then(()=>route()==='watch'&&render());
 </script>
 </body>
 </html>
