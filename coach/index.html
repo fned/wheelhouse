@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daybreak day trading coach</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daybreak">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16131f" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" href="icon.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="icon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* VOICE: a patient trading coach: plain words, honest numbers, one next step.
+   IDEA: a sunrise risk ladder. Calm teal at the bottom (low risk), burning coral at the top (high risk).
+   COLOUR and TYPE: warm paper, aubergine ink, one coral accent; risk is a single warm ramp 1 to 5 with the number always printed.
+   Fraunces for headings, Manrope for text, JetBrains Mono for every number.
+   LAYOUT: tabs on top on desktop, a thumb bar at the bottom on phones. */
+:root{color-scheme:light dark;
+--paper:light-dark(#f6f1e9,#16131f);--card:light-dark(#fffdf9,#1f1b2b);--sunk:light-dark(#efe8dc,#262135);
+--ink:light-dark(#231c33,#f3ede3);--mut:light-dark(#6c6478,#a69fb4);--line:light-dark(#e3dacb,#332d43);
+--acc:light-dark(#f2643f,#ff8a65);--accink:#231c33;--accsoft:light-dark(#fde3d9,#3a2129);
+--teal:light-dark(#0f766e,#5fd3c4);--tealsoft:light-dark(#d8f1ec,#163330);
+--good:light-dark(#11734a,#6fdc9f);--goodbg:light-dark(#e1f5e9,#13301f);
+--warn:light-dark(#9a5b00,#ffc46b);--warnbg:light-dark(#fff1d6,#33270f);
+--bad:light-dark(#b42332,#ff8590);--badbg:light-dark(#fde4e6,#361820);
+--r1:light-dark(#9ed8cf,#2f7f75);--r2:light-dark(#c9d98f,#7c8a3a);--r3:light-dark(#f3c460,#b88a1c);--r4:light-dark(#f39a6b,#d0693c);--r5:light-dark(#e2577a,#e0607f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+h1,h2,h3,.brand{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:24px;margin:0 0 4px;line-height:1.2}
+h3{font-size:18px;margin:0 0 6px;line-height:1.25}
+p{margin:0 0 10px}
+.mut,small{color:var(--mut)}
+.n{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.02em}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+/* header */
+.top{position:sticky;top:0;z-index:10;background:color-mix(in oklab,var(--paper) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:16px;padding:10px 0;min-height:60px}
+.brand{font-size:22px;display:flex;align-items:center;gap:10px;white-space:nowrap;text-decoration:none}
+.sun{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 50% 100%,var(--acc) 0 48%,transparent 49%),linear-gradient(var(--r3),var(--r3)) 50% 72%/100% 3px no-repeat;border:2px solid var(--ink)}
+nav.tabs{display:flex;gap:2px;margin-left:auto}
+nav.tabs a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;color:var(--mut);display:flex;align-items:center;gap:6px}
+nav.tabs a:hover{color:var(--ink);background:var(--sunk)}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--paper)}
+nav.tabs svg{width:18px;height:18px;flex:none}
+.clock{font-size:13px;color:var(--mut);white-space:nowrap}
+.clock b{color:var(--ink);font-weight:600}
+@media(max-width:820px){
+ .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--paper)}
+ nav.tabs span{white-space:nowrap}
+ nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
+ nav.tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;border-radius:12px;flex:1;text-align:center}
+ nav.tabs a[aria-current=page]{background:var(--accsoft);color:var(--ink)}
+ nav.tabs svg{width:22px;height:22px}
+ body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+ .clock{margin-left:auto}
+}
+main{padding:24px 0 48px}
+.hero{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+.hero p{max-width:62ch;margin:8px 0 0;color:var(--mut)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.card.flat{background:transparent}
+.sec{margin:28px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sp{flex:1}
+/* controls */
+.btn{border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:40px}
+.btn:hover{background:var(--sunk)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn.pri:hover{filter:brightness(1.05)}
+.btn.sm{padding:4px 12px;min-height:32px;font-size:14px}
+.btn.ghost{border-color:var(--line)}
+.x{border:0;background:none;cursor:pointer;color:var(--mut);font-size:20px;line-height:1;padding:6px 8px;border-radius:8px}
+.x:hover{background:var(--sunk);color:var(--ink)}
+.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+input[type=text],input[type=number],input[type=date],select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font-size:16px;color:var(--ink);width:100%;min-height:44px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px;border-color:transparent}
+.seg{align-self:start;display:inline-flex;background:var(--sunk);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;color:var(--mut);min-height:34px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end}
+/* risk */
+.risk{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap}
+.ladder{display:inline-flex;gap:2px}
+.ladder i{width:7px;height:14px;border-radius:2px;background:var(--line);display:block}
+.ladder i.on1{background:var(--r1)}.ladder i.on2{background:var(--r2)}.ladder i.on3{background:var(--r3)}.ladder i.on4{background:var(--r4)}.ladder i.on5{background:var(--r5)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--sunk);font-size:13px;font-weight:600;white-space:nowrap;border:0;cursor:default}
+button.chip{cursor:pointer}button.chip:hover{background:var(--line)}
+.chip.go{background:var(--goodbg);color:var(--good)}.chip.wa{background:var(--warnbg);color:var(--warn)}.chip.no{background:var(--badbg);color:var(--bad)}
+.chip.acc{background:var(--accsoft)}
+.up{color:var(--good)}.dn{color:var(--bad)}
+/* watch */
+.wcard{display:flex;flex-direction:column;gap:10px}
+.wtop{display:flex;align-items:start;gap:10px}
+.sym{font-family:Fraunces,serif;font-weight:700;font-size:24px;line-height:1}
+.price{font-size:22px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.stats div{font-size:12px;color:var(--mut)}
+.stats b{display:block;font-size:15px;color:var(--ink)}
+.spark{width:100%;height:44px;display:block}
+.note{font-size:14px;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:4px 0;min-height:0;background:transparent}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1.5px dashed var(--line);border-radius:18px}
+/* strategies */
+details.strat{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+details.strat+details.strat{margin-top:10px}
+details.strat summary{list-style:none;cursor:pointer;padding:16px 18px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 14px;align-items:center}
+details.strat summary::-webkit-details-marker{display:none}
+.num{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-family:Fraunces,serif;font-weight:700;font-size:20px;color:#231c33;grid-row:span 2}
+.num.r1{background:var(--r1)}.num.r2{background:var(--r2)}.num.r3{background:var(--r3)}.num.r4{background:var(--r4)}.num.r5{background:var(--r5)}
+summary .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
+summary .meta b{color:var(--ink)}
+summary .pl{text-align:right;grid-row:span 2}
+summary .pl small{display:block;font-size:12px}
+.body{padding:0 18px 18px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));border-top:1px solid var(--line);padding-top:16px}
+.body h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.body ol,.body ul{margin:0;padding-left:20px}
+.body li{margin:3px 0}
+.coachbox{background:var(--tealsoft);border-radius:14px;padding:12px 14px}
+.coachbox h4{color:var(--teal)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right}
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);font-weight:700;background:var(--sunk);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:inherit}
+td:first-child{background:var(--card)}
+tr:last-child td{border-bottom:0}
+/* chart */
+.chart{position:relative}
+.chart svg{width:100%;display:block;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.4;opacity:0;transition:opacity .1s;white-space:nowrap;z-index:2}
+/* coach */
+.verdict{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;margin-bottom:10px}
+.verdict b{font-family:Fraunces,serif;font-size:28px;line-height:1}
+.verdict.go{background:var(--goodbg);color:var(--good)}.verdict.wa{background:var(--warnbg);color:var(--warn)}.verdict.no{background:var(--badbg);color:var(--bad)}
+.checks{list-style:none;padding:0;margin:0}
+.checks li{display:grid;grid-template-columns:24px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.checks li:last-child{border-bottom:0}
+.ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800}
+.ic.go{background:var(--goodbg);color:var(--good)}.ic.wa{background:var(--warnbg);color:var(--warn)}.ic.no{background:var(--badbg);color:var(--bad)}.ic.in{background:var(--sunk);color:var(--mut)}
+.routine label{display:flex;gap:10px;align-items:start;padding:7px 0;cursor:pointer;font-size:15px}
+.routine input{width:20px;height:20px;accent-color:var(--teal);flex:none;margin-top:2px}
+.routine input:checked+span{color:var(--mut);text-decoration:line-through}
+.path{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.step{border-radius:16px;padding:14px;border:1.5px solid var(--line);position:relative}
+.step.now{border-color:var(--acc);background:var(--accsoft)}
+.step.done{opacity:.65}
+.step .tag{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.meter{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.tile small{display:block;font-size:12px;font-weight:600}
+.tile b{font-size:24px;display:block;line-height:1.2}
+.callout{border-left:4px solid var(--acc);background:var(--card);padding:12px 16px;border-radius:0 14px 14px 0;font-size:15px}
+footer{padding:24px 0 40px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.hide{display:none!important}
+@media(max-width:560px){
+ .clock span{display:none}
+ details.strat summary{grid-template-columns:40px 1fr}
+ summary .pl{grid-column:2;grid-row:auto;text-align:left}
+ summary .meta{grid-column:2}
+ .num{width:40px;height:40px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(forced-colors:active){.ladder i{border:1px solid CanvasText}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+ <a class="brand" href="#watch"><span class="sun" aria-hidden="true"></span>Daybreak</a>
+ <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+ <span class="clock" id="clock"></span>
+</div></header>
+<main class="wrap" id="view"></main>
+<footer><div class="wrap">
+ <p>Prices come from the Wheelhouse price run and are delayed about 15 minutes, refreshed every 15 minutes in market hours. Day volume is compared with the 3-month average, so early in the day "relative volume" reads low. Setup matches use daily data, so treat them as a shortlist to check on a live 1- and 5-minute chart, not as signals.</p>
+ <p>Win rates, reward-to-risk and trades per month are teaching assumptions, not results. Most day traders lose money. Practise on paper first. Not financial advice. <span id="syncst">Your watchlist, journal and settings are saved on this device.</span> <a href="../">Back to Wheelhouse</a></p>
+ <div id="ghbox" style="margin-top:12px"></div>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* ---------------- helpers ---------------- */
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number.isFinite(+v)?+v:0,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const sy=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9.\-]/g,'').slice(0,10);
+const money=(v,d)=>{const a=Math.abs(v),dd=d??(a<100?2:0);return(v<0?'−$':'$')+a.toLocaleString('en-US',{minimumFractionDigits:dd,maximumFractionDigits:dd})};
+const smoney=v=>(v>0?'+':'')+money(v);
+const pct=(v,d=1)=>(v<0?'−':'')+Math.abs(v*100).toFixed(d)+'%';
+const spct=(v,d=1)=>(v>0?'+':'')+pct(v,d);
+const px=v=>v>=1?v.toFixed(2):v.toFixed(4);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+/* time in New York */
+function etNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+ return{date:`${p.year}-${p.month}-${p.day}`,min:(+p.hour%24)*60+ +p.minute,wd:p.weekday,label:`${(+p.hour%12)||12}:${p.minute} ${+p.hour<12?'AM':'PM'}`}}
+const hm=m=>`${(Math.floor(m/60)%12)||12}:${String(m%60).padStart(2,'0')}${m<720?' AM':' PM'}`;
+function session(){const t=etNow();if(['Sat','Sun'].includes(t.wd))return{t,open:false,txt:'Market closed (weekend)'};
+ if(t.min<240)return{t,open:false,txt:'Overnight'};if(t.min<570)return{t,open:false,pre:true,txt:'Pre-market'};
+ if(t.min<960)return{t,open:true,txt:'Market open'};if(t.min<1200)return{t,open:false,txt:'After hours'};return{t,open:false,txt:'Market closed'}}
+
+/* ---------------- state ---------------- */
+const KEY='daybreak.v1',GHK='wheelhouse.v1.gh';
+const seed=()=>({ts:0,acct:10000,risk:1,exp:'new',type:'margin',maxDay:2,maxTrades:4,watch:['SPY','AAPL','NVDA','AMD','TSLA'].map(s=>({sym:s,note:''})),journal:[],routine:{},pick:{}});
+function norm(o){const d=seed(),r=o&&typeof o==='object'?o:{};
+ const w=Array.isArray(r.watch)?r.watch.map(x=>({sym:sy(x?.sym),note:String(x?.note||'').slice(0,200)})).filter(x=>x.sym):d.watch;
+ return{...d,...r,ts:num(r.ts),acct:clamp(num(r.acct)||d.acct,100,1e8),risk:clamp(num(r.risk)||d.risk,.1,5),maxDay:clamp(num(r.maxDay)||d.maxDay,.5,20),maxTrades:clamp(Math.round(num(r.maxTrades)||d.maxTrades),1,50),watch:w,journal:Array.isArray(r.journal)?r.journal:[],routine:r.routine&&typeof r.routine==='object'?r.routine:{},pick:r.pick&&typeof r.pick==='object'?r.pick:{}}}
+let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=seed()}
+const save=()=>{S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{cloudQueue()}catch(e){}};
+let gh={};
+function loadGh(){try{gh=JSON.parse(localStorage.getItem(GHK))||{}}catch(e){gh={}}
+ if(!gh.repo){const h=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),p=location.pathname.split('/').filter(Boolean)[0];if(h)gh.repo=h[1]+'/'+(p&&!p.includes('.')?p:h[1]+'.github.io')}}
+loadGh();
+
+/* ---------------- the 10 strategies ----------------
+   w = assumed win rate, rr = reward:risk on winners, stop = typical stop distance as a share of price,
+   tpm = trades a month, start/comfy = starting and comfortable account size. Options use the premium instead of price. */
+const ST=[
+{id:'vwap',name:'VWAP pullback',risk:1,style:'Trend, long',hold:'15–60 min',win:[600,930],w:.52,rr:1.5,sd:.005,tpm:20,start:2000,comfy:10000,
+ what:'A stock that has stayed above VWAP all morning dips back to it on lighter volume. You buy the bounce, with the big buyers who defend that line.',
+ find:['Large, liquid stocks: price over $20, average volume over 2 million shares','Up on the day and trading above VWAP for most of the session','Relative volume above 1 (more interest than usual)','Market (SPY) also above its own VWAP'],
+ entry:['Wait for price to pull back into VWAP with smaller candles and lower volume','Enter when a 1- or 5-minute candle bounces off VWAP and breaks the prior candle high'],
+ stop:'Just under VWAP or under the pullback low, whichever is lower (about 0.3–0.6%).',
+ target:'The high of the day first (about 1.5R). Sell half there and trail the rest under each 5-minute low.',
+ avoid:['Buying when VWAP is flat and price keeps crossing it (no trend)','Chasing a stock far above VWAP instead of waiting for the dip','Holding after a 5-minute close below VWAP'],
+ tip:'Patience is the edge here. If price never comes back to VWAP, there is no trade, and that is fine.',
+ drill:'Mark 20 VWAP touches on past charts and note which held. Look at the volume on the pullback each time.',
+ scan:x=>[['Above its 20-day average',x.price>x.sma20],['Up on the day, not stretched (0 to +4%)',x.chg>=0&&x.chg<=.04],['Pulled back off the day high',x.pos<=.75&&x.pos>=.25],['Liquid, over $10',x.price>=10]]},
+{id:'ema',name:'9/20 EMA trend pullback',risk:1,style:'Trend, long or short',hold:'20–90 min',win:[585,930],w:.48,rr:2,sd:.007,tpm:18,start:2000,comfy:10000,
+ what:'On a 5-minute chart the 9 EMA sits above the 20 EMA and both slope up. Price pulls into the gap between them and resumes the trend.',
+ find:['Stocks with a clear multi-day uptrend (higher highs, higher lows)','5-minute 9 EMA above 20 EMA, both sloping','Price over $10 and tight spreads (1–2 cents)','Reverse everything for a short in a clean downtrend'],
+ entry:['Let price pull back into the 9–20 EMA zone','Enter on the first green candle that closes back above the 9 EMA'],
+ stop:'Under the 20 EMA or the swing low of the pullback.',
+ target:'2R, or the previous swing high. Trail the rest under the 20 EMA.',
+ avoid:['Trading it when the EMAs are tangled together','Taking the third or fourth pullback of the day, which fails more often','Ignoring a market-wide sell-off'],
+ tip:'The first and second pullbacks after a fresh cross are the best ones. Skip the rest.',
+ drill:'Paper-trade only the first pullback after a 9/20 cross for 2 weeks and track your R per trade.',
+ scan:x=>[['Above its 20-day average',x.price>x.sma20],['5-day average above 20-day (trend up)',x.sma5>x.sma20],['Close to the 5-day average (within 2%)',Math.abs(x.price/x.sma5-1)<=.02],['Moves enough to pay (daily move over 1%)',x.atr>=.01]]},
+{id:'range',name:'Support and resistance range',risk:2,style:'Mean reversion',hold:'30 min–day',win:[630,900],w:.56,rr:1.3,sd:.005,tpm:14,start:2000,comfy:10000,
+ what:'A stock that has moved sideways for days keeps bouncing between the same floor and ceiling. Buy near the floor, sell near the ceiling.',
+ find:['Stock flat for 2–4 weeks: price near its 20-day average','A 20-day range of about 4–15% with at least two touches on each side','No earnings or big news due','Daily move under 2.5% (calm stock)'],
+ entry:['Wait for price to reach the tested support level','Enter when it rejects the level (a long lower wick or a higher low on the 5-minute chart)'],
+ stop:'A few cents below support. If support breaks, the range is over.',
+ target:'The middle of the range first, then just below resistance.',
+ avoid:['Trading a range on a news day','Buying in the middle of the range','Moving your stop when support cracks'],
+ tip:'Ranges break eventually. One clean stop-out is the cost of business; two in a row means the range is over.',
+ drill:'Draw ranges on 10 calm stocks each weekend and write down the exact levels before Monday.',
+ scan:x=>[['Near its 20-day average (within 3%)',Math.abs(x.price/x.sma20-1)<=.03],['20-day range 4–15%',x.width>=.04&&x.width<=.15],['Calm stock (daily move under 2.5%)',x.atr<.025],['Near the edge of the range',x.rpos<=.3||x.rpos>=.7]]},
+{id:'orb',name:'Opening range breakout',risk:3,style:'Breakout',hold:'15–90 min',win:[585,660],w:.45,rr:2,sd:.01,tpm:18,start:3000,comfy:15000,
+ what:'Mark the high and low of the first 15 minutes. When price breaks out of that box on strong volume, ride the move.',
+ find:['Stocks in play: news, earnings, or a gap of 2% or more','Relative volume above 1.5 in the first 15 minutes','Daily move of 1.5% or more, so the breakout has room','Avoid stocks gapping into a big resistance level'],
+ entry:['At 9:45 mark the 15-minute high and low','Enter when a 5-minute candle closes above the high (or below the low for a short) with rising volume'],
+ stop:'The middle of the opening range, or the far side if the range is small.',
+ target:'Twice the opening range height. Sell half at 1R and move the stop to breakeven.',
+ avoid:['Entering on a wick before the candle closes','Trading an opening range wider than the stock’s normal daily move','Taking the breakout after 11 AM'],
+ tip:'The best breakouts go fast. If it stalls for three candles after breaking out, get out.',
+ drill:'For 2 weeks, mark the 15-minute range on 3 stocks every morning and note which side broke and how far it went.',
+ scan:x=>[['Moving today (1% or more)',Math.abs(x.chg)>=.01],['Volume picking up (relative volume 1.2+)',x.rvol>=1.2],['Moves enough (daily move 1.5%+)',x.atr>=.015],['Liquid, over $5',x.price>=5]]},
+{id:'flag',name:'Bull flag continuation',risk:3,style:'Momentum, long',hold:'10–60 min',win:[585,720],w:.47,rr:2,sd:.012,tpm:14,start:3000,comfy:15000,
+ what:'A sharp move up on big volume (the pole) is followed by a tight, quiet drift lower (the flag). The break of the flag top often repeats the pole.',
+ find:['Stocks up strongly over the last few days or this morning','The pullback holds above the 9 EMA on falling volume','Flag of 3–8 candles that retraces less than half the pole','Price over $5, relative volume above 1.5'],
+ entry:['Draw a line across the flag highs','Buy the first candle that breaks that line with a volume spike'],
+ stop:'Under the flag low.',
+ target:'The pole length added to the breakout point. Take half at 2R.',
+ avoid:['Flags that give back more than half the pole','Buying the third flag of the day','Low-volume breakouts'],
+ tip:'Volume tells the story: heavy on the pole, light on the flag, heavy again on the break.',
+ drill:'Screenshot 30 bull flags and 30 failed ones. Compare the volume pattern on each.',
+ scan:x=>[['Strong 5-day run (+5% or more)',x.r5>=.05],['Resting today (−3% to +2%)',x.chg>=-.03&&x.chg<=.02],['Still above its 20-day average',x.price>x.sma20],['Liquid, over $5',x.price>=5]]},
+{id:'r2g',name:'Red-to-green move',risk:3,style:'Reversal, long',hold:'10–45 min',win:[570,660],w:.48,rr:1.8,sd:.01,tpm:10,start:3000,comfy:15000,
+ what:'A strong stock opens below yesterday’s close (red). When it climbs back through that close (green), trapped sellers cover and buyers pile in.',
+ find:['Stocks with a strong recent trend or good news that open slightly red','Yesterday’s close sits within 1–2% of the open','Relative volume above 1','Market not falling hard'],
+ entry:['Put yesterday’s close on your chart','Buy as price crosses that line with a volume pick-up, or on the first pullback that holds it'],
+ stop:'10–20 cents under yesterday’s close, or under the morning low if it is close.',
+ target:'The pre-market high or the next resistance level (about 2R).',
+ avoid:['Buying a stock that is red for a bad reason (downgrade, bad earnings)','Taking it after 10:30','Buying far above the line after it already crossed'],
+ tip:'The line is the trade. If price falls back under yesterday’s close for more than one candle, you are wrong.',
+ drill:'Each morning list every watchlist stock that opens red, then watch which ones go green and why.',
+ scan:x=>[['Opened below yesterday’s close',x.gap!==null&&x.gap<0],['Now near or above yesterday’s close (−1% or better)',x.chg>=-.01],['Above its 20-day average',x.price>x.sma20],['Liquid, over $5',x.price>=5]]},
+{id:'gap',name:'Gap and go',risk:4,style:'Momentum, long',hold:'5–30 min',win:[570,615],w:.42,rr:2.5,sd:.02,tpm:12,start:5000,comfy:25000,
+ what:'A stock gaps up 4% or more on real news with heavy pre-market volume. You buy the break of the pre-market high in the first minutes of the open.',
+ find:['Gap up 4% or more before the open','A catalyst: earnings, FDA, contract, upgrade','Pre-market volume over 500,000 shares, relative volume 3+','Price $2–$50 with a clean pre-market high'],
+ entry:['Mark the pre-market high','Buy the break of that high, or of the first 1-minute candle high, after 9:30'],
+ stop:'Under the low of the first 1-minute or 5-minute candle.',
+ target:'2–3R. Sell into the first big spike. Most of the move is done by 10:15.',
+ avoid:['Chasing after the first 15 minutes','Gaps without news (they fade)','Sizing up because it “has to go”'],
+ tip:'Speed kills both ways here. Size small, use hard stops, and be done by 10:15.',
+ drill:'Write the top 3 gappers and their news every morning for a month before trading any of them.',
+ scan:x=>[['Gapped up 3% or more today',x.gap!==null&&x.gap>=.03],['Heavy volume (relative volume 1.5+)',x.rvol>=1.5],['Holding most of the gap',x.chg>=(x.gap||0)*.5],['Price $2 or more',x.price>=2]]},
+{id:'fade',name:'Parabolic fade (short)',risk:4,style:'Reversal, short',hold:'15–120 min',win:[600,840],w:.45,rr:2,sd:.025,tpm:8,start:5000,comfy:25000,margin:true,
+ what:'A stock that has gone straight up runs out of buyers. You short the first clear crack, aiming for a drop back to VWAP.',
+ find:['Up 20% or more in a few days, or 15%+ today','Far above VWAP and the 9 EMA','Volume peaking, then fading','Shares available to borrow (check your broker’s locate)'],
+ entry:['Wait for the first lower high on the 5-minute chart','Short on the break of the last 5-minute low, best when price also loses VWAP'],
+ stop:'Just above the high of the day. Never move it.',
+ target:'VWAP first, then the gap fill or 20 EMA.',
+ avoid:['Shorting a stock while it is still making new highs','Shorting low-float stocks (they squeeze)','Adding to a losing short'],
+ tip:'A short can lose more than you put in. Hard stop, small size, and never “top-tick” the high.',
+ drill:'Paper-trade 20 fades. Count how many squeezed past your stop before working.',
+ scan:x=>[['Big run (5-day +20% or today +15%)',x.r5>=.2||x.chg>=.15],['Heavy volume (relative volume 2+)',x.rvol>=2],['Off the high of the day (below the top 20%)',x.pos<=.8],['Price over $5 (easier to borrow)',x.price>=5]]},
+{id:'lowfloat',name:'Low-float momentum',risk:5,style:'Momentum, long',hold:'1–20 min',win:[540,660],w:.38,rr:3,sd:.04,tpm:10,start:5000,comfy:25000,
+ what:'Small companies with few shares to trade can move 30–100% in a day on news. You trade the micro pullbacks on the way up.',
+ find:['Price $1–$20, float under 20 million shares (check your broker)','Up 10% or more on breaking news','Relative volume 5+','Watch halts: many of these stop trading after big spikes'],
+ entry:['Buy the first 1-minute pullback that holds above VWAP','Or buy the break of a half or whole dollar level with volume'],
+ stop:'Under the pullback low. Exit at once on a big red volume candle.',
+ target:'3R or the next whole dollar. Sell into spikes, not dips.',
+ avoid:['Holding into a halt','Buying after the 3rd or 4th leg up','Trading these with money you cannot lose'],
+ tip:'Liquidity vanishes fast. A 4% stop can become a 15% loss in a halt. Size as if it will.',
+ drill:'Only watch these for a full month. Write down every halt and what happened next.',
+ scan:x=>[['Small price ($1–$20)',x.price>=1&&x.price<=20],['Up 10% or more today',x.chg>=.1],['Very heavy volume (relative volume 3+)',x.rvol>=3],['Holding near the high (top 30%)',x.pos>=.7]]},
+{id:'odte',name:'0DTE options scalp',risk:5,style:'Options, either way',hold:'5–30 min',win:[585,900],w:.40,rr:2,sd:.4,tpm:20,start:1000,comfy:10000,options:true,
+ what:'Buy calls or puts on SPY or QQQ that expire today, at a key level such as VWAP or the opening range. Small moves in the index make large moves in the option.',
+ find:['Only the most liquid: SPY, QQQ, or mega caps with daily expiries','Options approval on your account','Clear direction: index above VWAP for calls, below for puts','Bid/ask spread under $0.05 on the contract'],
+ entry:['Pick the at-the-money or one strike in-the-money contract','Buy when the underlying breaks a level (opening range, VWAP reclaim) with volume'],
+ stop:'Lose 30–40% of the premium, or the underlying moving back through your level, whichever comes first.',
+ target:'50–100% gain on the premium. Do not hold past 3 PM; time decay speeds up.',
+ avoid:['Buying cheap far out-of-the-money contracts (lottery tickets)','Averaging down on a losing option','Trading the first 15 minutes when spreads are wide'],
+ tip:'Time is working against you every minute. If it does not move in 10 minutes, get out.',
+ drill:'Paper-trade 30 scalps and compare your result with simply trading the underlying shares.',
+ scan:x=>[['Has options expiring within 2 days',x.near0],['Index or mega cap (over $100)',x.price>=100],['Trending today (moving 0.5% or more)',Math.abs(x.chg)>=.005],['Liquid (relative volume 0.8+)',x.rvol>=.8]]}
+];
+const RISKW=['','Low','Low','Medium','High','Very high'];
+const ladder=r=>`<span class="risk"><span class="ladder" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=r?'on'+r:''}"></i>`).join('')}</span>${RISKW[r]} · ${r}/5</span>`;
+
+/* ---------------- money model ---------------- */
+function bp(){return S.type==='cash'?S.acct:S.acct*4}
+function model(s,acct=S.acct,risk=S.risk){
+ const R=acct*risk/100;
+ const posVal=s.options?R/s.sd:R/s.sd;          // dollars at work in the trade
+ const cost=s.options?posVal*.02+2.6:posVal*.0006;    // slippage + fees each round trip
+ const win=R*s.rr-cost/2,loss=-R-cost/2;
+ const ev=s.w*win+(1-s.w)*loss;
+ const wb=Math.max(0,s.w-.1),bad=(wb*win+(1-wb)*loss)*s.tpm;
+ const streak=Math.ceil(Math.log(100)/-Math.log(1-s.w));
+ return{R,posVal,bpUse:posVal/acct,win,loss,ev,month:ev*s.tpm,bad,streak,dd:streak*R}}
+
+/* ---------------- market data ---------------- */
+const D={};let INDEX=[];
+function metrics(j){
+ const t=etNow().date,h=(Array.isArray(j.hist)?j.hist:[]).filter(x=>num(x.c)>0);
+ const todayBar=h.length&&h[h.length-1].d===t?h[h.length-1]:null;
+ const past=todayBar?h.slice(0,-1):h;
+ const price=num(j.price)||num(h.at(-1)?.c);
+ const prev=num(j.prev)||num(past.at(-1)?.c)||price;
+ const closes=[...past.map(x=>num(x.c)),price];
+ const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
+ const sma20=avg(closes.slice(-20)),sma5=avg(closes.slice(-5));
+ const mv=[];for(let i=Math.max(1,closes.length-15);i<closes.length;i++)mv.push(Math.abs(closes[i]/closes[i-1]-1));
+ const c20=closes.slice(-20),hi20=Math.max(...c20),lo20=Math.min(...c20);
+ const hi=num(j.hi)||price,lo=num(j.lo)||price;
+ const open=todayBar?num(todayBar.o):0;
+ const exps=Object.keys(j.exps||{});const now=Date.now();
+ return{sym:j.sym,at:num(j.at),price,prev,chg:prev?price/prev-1:0,gap:open&&prev?open/prev-1:null,hi,lo,
+  pos:hi>lo?(price-lo)/(hi-lo):.5,vol:num(j.vol),rvol:num(j.avol)?num(j.vol)/num(j.avol):0,
+  sma20,sma5,atr:avg(mv),r5:closes.length>5?price/closes[closes.length-6]-1:0,hi20,lo20,width:lo20?hi20/lo20-1:0,rpos:hi20>lo20?(price-lo20)/(hi20-lo20):.5,
+  near0:exps.some(e=>{const d=new Date(e+'T21:00:00Z')-now;return d>-864e5&&d<2.2*864e5}),closes:closes.slice(-20)}}
+async function load(sym,force){if(D[sym]&&!force&&D[sym].t>Date.now()-6e4)return D[sym];
+ try{const r=await fetch(`../data/${encodeURIComponent(sym)}.json?t=${Math.floor(Date.now()/6e4)}`);if(!r.ok)throw 0;
+  D[sym]={t:Date.now(),x:metrics(await r.json())}}catch(e){D[sym]={t:Date.now(),miss:true}}return D[sym]}
+async function loadIndex(){try{const r=await fetch('../data/index.json?t='+Math.floor(Date.now()/6e4));const j=await r.json();INDEX=(j.syms||[]).map(sy)}catch(e){INDEX=[]}}
+function setups(x){if(!x)return[];return ST.map(s=>{const c=s.scan(x),ok=c.filter(v=>v[1]).length;return{s,c,ok,full:ok===c.length,near:ok===c.length-1}}).filter(v=>v.full||v.near).sort((a,b)=>b.ok-a.ok||a.s.risk-b.s.risk)}
+async function ghAdd(syms){if(!gh.token||!gh.repo)throw new Error('nokey');
+ const u=`https://api.github.com/repos/${gh.repo}/contents/scan.txt`,hd={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
+ let sha,cur=[];const g=await fetch(u,{headers:hd});
+ if(g.ok){const j=await g.json();sha=j.sha;cur=atob(String(j.content||'').replace(/\s/g,'')).split(/[\s,;]+/).map(sy).filter(Boolean)}
+ else if(g.status!==404)throw new Error('GitHub refused the key ('+g.status+')');
+ const all=[...new Set([...cur,...syms])];if(all.length===cur.length&&sha)return false;
+ const p=await fetch(u,{method:'PUT',headers:hd,body:JSON.stringify({message:`Add ${syms.join(', ')} to scan.txt`,content:btoa(all.join(' ')+'\n'),...(sha?{sha}:{})})});
+ if(!p.ok)throw new Error('GitHub refused the change ('+p.status+')');return true}
+
+/* ---------------- sync across devices: daybreak.json in <owner>/wheelhouse-data ---------------- */
+let cloudSha=null,cloudT=null,cloudBusy=false,cloudAgain=false;
+const dataRepo=()=>gh.data||(gh.repo?gh.repo.split('/')[0]+'/wheelhouse-data':'');
+const b64e=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghH=()=>({Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'});
+function cloudStatus(t){const el=$('#syncst');if(el)el.textContent=t?`Sync: ${t}.`:'Your watchlist, journal and settings are saved on this device.'}
+async function cloudPull(){loadGh();if(!gh.token||!dataRepo())return;
+ try{const r=await fetch(`https://api.github.com/repos/${dataRepo()}/contents/daybreak.json?t=${Date.now()}`,{headers:ghH(),cache:'no-store'});
+  if(r.status===404){cloudSha=null;if(!S.ts){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}return cloudPush()}
+  if(!r.ok)return cloudStatus(r.status===401||r.status===403?'GitHub key refused (needs wheelhouse-data access)':'error '+r.status);
+  const j=await r.json();cloudSha=j.sha;const remote=JSON.parse(b64d(j.content||''));
+  if(num(remote.ts)>num(S.ts)){S=norm(remote);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();if(['watch','find'].includes(route()))refresh(route());cloudStatus('Synced')}
+  else if(num(S.ts)>num(remote.ts))cloudPush();else cloudStatus('Synced')}catch(e){cloudStatus('paused (offline?)')}}
+async function cloudPush(){loadGh();if(!gh.token||!dataRepo())return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
+ try{const put=()=>fetch(`https://api.github.com/repos/${dataRepo()}/contents/daybreak.json`,{method:'PUT',headers:ghH(),body:JSON.stringify({message:'Sync Daybreak '+new Date().toISOString(),content:b64e(JSON.stringify(S)),...(cloudSha?{sha:cloudSha}:{})})});
+  let r=await put();
+  if(r.status===409||r.status===422){const g=await fetch(`https://api.github.com/repos/${dataRepo()}/contents/daybreak.json?t=${Date.now()}`,{headers:ghH(),cache:'no-store'});
+   if(g.ok){const j=await g.json();cloudSha=j.sha;const remote=JSON.parse(b64d(j.content||''));if(num(remote.ts)>num(S.ts)){S=norm(remote);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();cloudBusy=false;return cloudStatus('Synced')}}r=await put()}
+  if(r.ok){cloudSha=(await r.json()).content?.sha||cloudSha;cloudStatus('Synced '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))}
+  else cloudStatus(r.status===401||r.status===403||r.status===404?'GitHub key needs Contents read/write on wheelhouse-data':'error '+r.status)}
+ catch(e){cloudStatus('paused (offline?)')}
+ cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudPush()}}
+function cloudQueue(){if(!gh.token)return;clearTimeout(cloudT);cloudT=setTimeout(cloudPush,2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudPull();else if(cloudT){clearTimeout(cloudT);cloudPush()}});
+function drawGh(){const box=$('#ghbox');if(!box)return;
+ box.innerHTML=`<details><summary style="cursor:pointer;font-weight:600">Sync across devices (same GitHub key as Wheelhouse)</summary>
+  <p style="margin:8px 0">Saves your Daybreak watchlist, journal, routine and settings to <b>daybreak.json</b> in your private <b>wheelhouse-data</b> repo. Uses the same GitHub key as Wheelhouse (paste it here too if you installed Daybreak as its own home-screen app).</p>
+  <div class="form" style="margin-top:8px"><label class="f">Repository<input id="ghrepo" type="text" value="${esc(gh.repo||'')}" placeholder="yourname/wheelhouse" autocapitalize="off"></label>
+   <label class="f">GitHub key<input id="ghtok" type="password" value="${gh.token?'••••••••':''}" placeholder="github_pat_…" autocapitalize="off" autocomplete="off"></label></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" id="ghsave">Save key</button><span id="ghmsg" class="mut">${gh.token?'Key saved on this device.':''}</span></div></details>`;
+ $('#ghsave').onclick=()=>{const r=$('#ghrepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/[^\w.\-\/]/g,''),t=$('#ghtok').value.trim();
+  if(/^[\w.\-]+\/[\w.\-]+$/.test(r))gh.repo=r;if(t&&!t.startsWith('•'))gh.token=t.replace(/[^\w]/g,'');
+  try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}
+  $('#ghmsg').textContent=gh.token?'Key saved on this device. Syncing…':'Paste a key first.';
+  if(gh.token)cloudPull()}}
+
+/* ---------------- shell ---------------- */
+const ICON={
+ watch:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+ find:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+ plays:'<path d="M4 20V14M10 20V9M16 20V12M22 20V4"/>',
+ money:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5V8M12 16v1.5"/>',
+ coach:'<path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+ journal:'<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V3Z"/><path d="M9 8h6M9 12h6"/>'};
+const TABS=[['watch','Watchlist'],['find','Find trades'],['plays','Strategies'],['money','Money'],['coach','Coach'],['journal','Journal']];
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+function route(){const h=location.hash.slice(1).split('/')[0];return TABS.some(t=>t[0]===h)?h:'watch'}
+function shell(){const r=route();$('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" ${k===r?'aria-current="page"':''}>${svg(k)}<span>${l}</span></a>`).join('')}
+function tick(){const s=session();$('#clock').innerHTML=`<b>${s.t.label} ET</b> <span> · ${s.txt}</span>`}
+async function render(){shell();const r=route(),v=$('#view');
+ const fn={watch:vWatch,find:vFind,plays:vPlays,money:vMoney,coach:vCoach,journal:vJournal}[r];
+ v.innerHTML=fn();bind[r]?.();if(r==='watch'||r==='find'||r==='coach')refresh(r)}
+window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+const bind={};
+
+/* ---------------- watchlist ---------------- */
+function sparkline(c){if(!c||c.length<2)return'';const mn=Math.min(...c),mx=Math.max(...c),w=200,h=44,sc=v=>h-4-(mx>mn?(v-mn)/(mx-mn):.5)*(h-8);
+ const pts=c.map((v,i)=>`${(i/(c.length-1)*w).toFixed(1)},${sc(v).toFixed(1)}`).join(' ');const up=c.at(-1)>=c[0];
+ return`<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Last ${c.length} daily closes, ${up?'up':'down'} ${pct(c.at(-1)/c[0]-1)}"><polyline points="${pts}" fill="none" stroke="${up?'var(--good)':'var(--bad)'}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
+function wcard(w){const d=D[w.sym];const x=d?.x;
+ const head=`<div class="wtop"><div><div class="sym">${esc(w.sym)}</div>${x?`<small>${x.at?'as of '+new Date(x.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}</small>`:''}</div><span class="sp"></span>
+  ${x?`<div style="text-align:right"><div class="n price">$${px(x.price)}</div><div class="n ${x.chg>=0?'up':'dn'}" style="font-size:14px">${spct(x.chg,2)}</div></div>`:''}
+  <button class="x" data-del="${esc(w.sym)}" aria-label="Remove ${esc(w.sym)}">×</button></div>`;
+ let body;
+ if(!d)body='<small>Loading…</small>';
+ else if(d.miss)body=`<p style="font-size:14px;margin:0" class="mut">No price data for ${esc(w.sym)} yet. ${gh.token?`<button class="btn sm" data-addscan="${esc(w.sym)}">Add to price run</button>`:'Add it to <b>scan.txt</b> in the repo (or save your GitHub key in Wheelhouse) and prices arrive on the next run.'}</p>`;
+ else{const su=setups(x);
+  body=`${sparkline(x.closes)}
+  <div class="stats"><div>Rel. volume<b class="n">${x.rvol?x.rvol.toFixed(1)+'×':'–'}</b></div><div>Daily move<b class="n">${pct(x.atr)}</b></div><div>Gap<b class="n">${x.gap===null?'–':spct(x.gap)}</b></div><div>Trend<b>${x.price>x.sma20?(x.sma5>x.sma20?'Up':'Mixed'):(x.sma5<x.sma20?'Down':'Mixed')}</b></div></div>
+  <div class="row" style="gap:6px">${su.length?su.slice(0,4).map(v=>`<a class="chip ${v.full?'go':'wa'}" href="#find/${v.s.id}">${v.full?'●':'○'} ${esc(v.s.name)}</a>`).join(''):'<small>No setup lines up today. That is a fine answer.</small>'}</div>`}
+ return`<div class="card wcard">${head}${body}<input class="note" type="text" data-note="${esc(w.sym)}" value="${esc(w.note||'')}" placeholder="Note: levels, news, plan…" aria-label="Note for ${esc(w.sym)}"></div>`}
+function vWatch(){const s=session();
+ const sugg=INDEX.filter(z=>!S.watch.some(w=>w.sym===z)).slice(0,14);
+ return`<section class="hero"><div><h1>Your watchlist</h1><p>Add the stocks you want to trade. Each card shows what the stock is doing and which of the 10 strategies fit it today. ${s.open?'':'The market is closed, so numbers are from the last session.'}</p></div></section>
+ <form class="card row" id="addf" style="margin-bottom:14px"><label class="f sp" style="min-width:200px">Add stocks<input type="text" id="addsym" placeholder="e.g. AAPL, MSFT, SOFI" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><button class="btn pri" style="align-self:end">Add</button>
+ ${sugg.length?`<div style="flex-basis:100%" class="row"><small>Quick add (already priced):</small>${sugg.map(z=>`<button type="button" class="chip" data-quick="${z}">+ ${z}</button>`).join('')}</div>`:''}</form>
+ ${S.watch.length?`<div class="grid g3" id="wl">${S.watch.map(wcard).join('')}</div>`:'<div class="empty">Your watchlist is empty. Add a few liquid stocks you know well to start.</div>'}
+ <div class="sec"><h3>Legend</h3></div><div class="row"><span class="chip go">● Setup lines up</span><span class="chip wa">○ One condition away</span><small>Tap a setup to see how to find and trade it.</small></div>`}
+bind.watch=()=>{
+ $('#addf').onsubmit=e=>{e.preventDefault();addSyms($('#addsym').value)};
+ $('#view').addEventListener('click',async e=>{const t=e.target.closest('[data-del],[data-quick],[data-addscan]');if(!t)return;
+  if(t.dataset.del){S.watch=S.watch.filter(w=>w.sym!==t.dataset.del);save();render()}
+  else if(t.dataset.quick)addSyms(t.dataset.quick);
+  else if(t.dataset.addscan){t.disabled=true;try{await ghAdd([t.dataset.addscan]);toast('Added. Prices arrive after the next run (a few minutes).')}catch(err){toast(err.message==='nokey'?'Save your GitHub key in Wheelhouse first':err.message);t.disabled=false}}});
+ $('#view').addEventListener('change',e=>{const t=e.target.closest('[data-note]');if(!t)return;const w=S.watch.find(w=>w.sym===t.dataset.note);if(w){w.note=t.value.slice(0,200);save();toast('Note saved')}})};
+function addSyms(txt){const list=String(txt).split(/[\s,;]+/).map(sy).filter(Boolean);const fresh=list.filter(s=>!S.watch.some(w=>w.sym===s));
+ if(!fresh.length){toast(list.length?'Already on your watchlist':'Type a ticker first');return}
+ S.watch.unshift(...fresh.map(s=>({sym:s,note:''})));S.watch=S.watch.slice(0,60);save();toast(`Added ${fresh.join(', ')}`);render()}
+let refreshing=false;
+async function refresh(r){if(refreshing)return;refreshing=true;
+ try{if(!INDEX.length){await loadIndex();if(route()==='watch'&&INDEX.length&&!$('[data-quick]'))return void(refreshing=false,render())}
+  await Promise.all(S.watch.map(w=>load(w.sym)));
+  if(route()!==r)return;
+  if(r==='watch'){const wl=$('#wl');if(wl)wl.innerHTML=S.watch.map(wcard).join('')}
+  if(r==='find')drawMatches();
+  if(r==='coach')drawCheck()}
+ finally{refreshing=false}}
+
+/* ---------------- find trades ---------------- */
+let scanAll=false,showClose=false;
+function vFind(){const open=location.hash.split('/')[1];
+ return`<section class="hero"><div><h1>Find trades</h1><p>A trade starts with the right stock. First the scan: which of your stocks line up with a strategy today. Then the recipe: exactly what to put in a scanner to find more.</p></div>
+ <button class="btn" id="scanall">${scanAll?'Scanning all priced stocks':'Scan all '+(INDEX.length||'')+' priced stocks'}</button></section>
+ <div class="card" style="margin-bottom:18px"><h3>Today’s matches ${scanAll?'(all priced stocks)':'(your watchlist)'}</h3><div id="matches"><small>Loading prices…</small></div></div>
+ <div class="callout" style="margin-bottom:18px"><b>The daily routine for finding trades.</b> 8:00–9:15 ET: check the news and the top pre-market gainers and losers. Pick no more than 3–5 stocks in play and mark their levels (pre-market high and low, yesterday’s high, low and close). At 9:30 watch, don’t chase. Your best trades usually come from the list you made before the open.</div>
+ <div class="sec"><h2>Scanner recipes, lowest risk first</h2><small>Use these in your broker’s scanner, Finviz, or TradingView.</small></div>
+ ${ST.map((s,i)=>`<details class="strat" id="f-${s.id}" ${open===s.id?'open':''}><summary><span class="num r${s.risk}">${i+1}</span><h3 style="margin:0">${esc(s.name)}</h3><span class="pl"></span><span class="meta">${ladder(s.risk)}<span>Best ${hm(s.win[0])}–${hm(s.win[1])} ET</span></span></summary>
+ <div class="body"><div><h4>Look for</h4><ul>${s.find.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div><div><h4>On your watchlist now</h4><div data-on="${s.id}"><small>…</small></div></div></div></details>`).join('')}`}
+bind.find=()=>{$('#scanall').onclick=async()=>{scanAll=true;$('#scanall').textContent='Scanning…';if(!INDEX.length)await loadIndex();await Promise.all(INDEX.map(s=>load(s)));$('#scanall').textContent='Scanned '+INDEX.length+' stocks';drawMatches()};
+ const id=location.hash.split('/')[1];if(id)setTimeout(()=>document.getElementById('f-'+id)?.scrollIntoView({behavior:'smooth'}),60)};
+function drawMatches(){const box=$('#matches');if(!box)return;
+ const syms=[...new Set([...S.watch.map(w=>w.sym),...(scanAll?INDEX:[])])];
+ const rows=[];for(const sym of syms){const x=D[sym]?.x;if(!x)continue;for(const v of setups(x))rows.push({sym,x,...v})}
+ rows.sort((a,b)=>(b.full-a.full)||(a.s.risk-b.s.risk)||(b.x.rvol-a.x.rvol));
+ const nFull=rows.filter(r=>r.full).length,nClose=rows.length-nFull,shown=showClose?rows:rows.filter(r=>r.full);
+ box.innerHTML=rows.length&&!nFull&&!showClose?`<p class="mut" style="margin:0 0 8px">Nothing lines up fully right now. No setup means no trade.</p><button class="btn sm ghost" id="m-close">Show ${nClose} near misses</button>`:rows.length?`<div class="tbl" style="border:0;border-radius:0;background:transparent"><table><thead><tr><th>Stock</th><th style="text-align:left">Strategy</th><th>Risk</th><th>Status</th><th>Change</th><th>Rel. vol</th><th style="text-align:left">Missing</th></tr></thead><tbody>
+  ${shown.slice(0,60).map(r=>`<tr><td><b>${r.sym}</b></td><td style="text-align:left"><a href="#plays/${r.s.id}">${esc(r.s.name)}</a></td><td>${r.s.risk}/5</td><td><span class="chip ${r.full?'go':'wa'}">${r.full?'Lines up':'Close'}</span></td><td class="n ${r.x.chg>=0?'up':'dn'}">${spct(r.x.chg)}</td><td class="n">${r.x.rvol?r.x.rvol.toFixed(1)+'×':'–'}</td><td style="text-align:left"><small>${esc(r.c.filter(c=>!c[1]).map(c=>c[0]).join(', ')||'–')}</small></td></tr>`).join('')}</tbody></table></div>${nClose?`<button class="btn sm ghost" id="m-close" style="margin-top:10px">${showClose?'Hide':'Show'} ${nClose} near misses (one condition away)</button>`:''}`
+  :`<p class="mut" style="margin:0">${syms.some(s=>D[s]?.x)?'Nothing lines up today. No setup means no trade, which protects your account.':'No price data yet for these stocks.'}</p>`;
+ const mc=$('#m-close');if(mc)mc.onclick=()=>{showClose=!showClose;drawMatches()};
+ document.querySelectorAll('[data-on]').forEach(el=>{const s=ST.find(z=>z.id===el.dataset.on);
+  const hits=S.watch.map(w=>D[w.sym]?.x).filter(Boolean).map(x=>({x,c:s.scan(x)})).map(v=>({...v,ok:v.c.filter(c=>c[1]).length})).filter(v=>v.ok>=v.c.length-1);
+  el.innerHTML=hits.length?hits.map(v=>`<div style="margin-bottom:6px"><span class="chip ${v.ok===v.c.length?'go':'wa'}">${v.x.sym}</span> <small>${v.c.map(c=>(c[1]?'✓ ':'✗ ')+esc(c[0])).join(' · ')}</small></div>`).join(''):'<small>None of your stocks fit today.</small>'})}
+
+/* ---------------- strategies ---------------- */
+function vPlays(){const open=location.hash.split('/')[1];
+ return`<section class="hero"><div><h1>10 strategies, low to high risk</h1><p>Start at the bottom of the ladder. Each step up trades faster, uses wider stops, and asks more of your discipline. Profit numbers use your account of <b class="n">${money(S.acct)}</b> and <b class="n">${S.risk}%</b> risk per trade (change them on <a href="#money">Money</a>).</p></div></section>
+ ${ST.map((s,i)=>{const m=model(s);return`<details class="strat" id="p-${s.id}" ${open===s.id?'open':''}><summary><span class="num r${s.risk}">${i+1}</span><h3 style="margin:0">${esc(s.name)}</h3>
+  <span class="pl"><b class="n ${m.month>=0?'up':'dn'}">${smoney(m.month)}</b><small>expected a month</small></span>
+  <span class="meta">${ladder(s.risk)}<span>${esc(s.style)}</span><span>Hold <b>${s.hold}</b></span><span>From <b class="n">${money(s.start)}</b></span></span></summary>
+  <div class="body">
+   <div><p>${esc(s.what)}</p><h4>How to find it</h4><ul>${s.find.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>
+   <div><h4>Entry</h4><ol>${s.entry.map(f=>`<li>${esc(f)}</li>`).join('')}</ol><h4 style="margin-top:10px">Stop</h4><p>${esc(s.stop)}</p><h4>Target</h4><p>${esc(s.target)}</p></div>
+   <div><h4>Money (your settings)</h4><dl class="kv">
+    <dt>Starting account</dt><dd class="n">${money(s.start)}</dd><dt>Comfortable account</dt><dd class="n">${money(s.comfy)}</dd>
+    <dt>Risk per trade</dt><dd class="n">${money(m.R)}</dd><dt>${s.options?'Premium spent':'Position size'}</dt><dd class="n">${money(m.posVal)}</dd>
+    <dt>Win (${s.rr}R)</dt><dd class="n up">${smoney(m.win)}</dd><dt>Loss (1R)</dt><dd class="n dn">${smoney(m.loss)}</dd>
+    <dt>Assumed win rate</dt><dd class="n">${pct(s.w,0)}</dd><dt>Expected a trade</dt><dd class="n">${smoney(m.ev)}</dd>
+    <dt>Expected a month (${s.tpm} trades)</dt><dd class="n"><b>${smoney(m.month)}</b></dd><dt>Bad month (win rate −10 pts)</dt><dd class="n ${m.bad<0?'dn':''}">${smoney(m.bad)}</dd></dl>
+    ${s.margin?'<p style="margin-top:8px"><small>Needs a margin account and shares to borrow.</small></p>':''}${s.options?'<p style="margin-top:8px"><small>Needs options approval. One contract controls 100 shares.</small></p>':''}</div>
+   <div><h4>Avoid</h4><ul>${s.avoid.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>
+   <div class="coachbox"><h4>Coach’s note</h4><p>${esc(s.tip)}</p><h4 style="margin-top:8px">Practice drill</h4><p style="margin:0">${esc(s.drill)}</p></div>
+   <div class="row" style="align-content:start"><a class="btn pri" href="#coach/${s.id}">Plan a trade</a><a class="btn ghost" href="#find/${s.id}">Find it now</a></div>
+  </div></details>`}).join('')}`}
+bind.plays=()=>{const id=location.hash.split('/')[1];if(id)setTimeout(()=>document.getElementById('p-'+id)?.scrollIntoView({behavior:'smooth'}),60)};
+
+/* ---------------- money ---------------- */
+function vMoney(){return`<section class="hero"><div><h1>Money needed and profit</h1><p>What each strategy needs in your account and what it could make, using the same risk per trade for all ten so they compare fairly.</p></div></section>
+ <div class="card" style="margin-bottom:14px"><div class="form">
+  <label class="f">Account size ($)<input type="number" id="m-acct" min="100" step="500" value="${S.acct}" inputmode="decimal"></label>
+  <label class="f">Risk per trade (% of account)<input type="number" id="m-risk" min=".1" max="5" step=".1" value="${S.risk}" inputmode="decimal"></label>
+  <div class="f">Account type<div class="seg" role="group" aria-label="Account type"><button data-type="cash" aria-pressed="${S.type==='cash'}">Cash</button><button data-type="margin" aria-pressed="${S.type==='margin'}">Margin</button></div></div>
+ </div><p style="margin:12px 0 0;font-size:14px" class="mut">Risk per trade is what you lose if the stop hits: <b class="n" id="m-r">${money(S.acct*S.risk/100)}</b>. Pros keep it at 0.5–1%. ${S.type==='cash'?'Cash account: no shorting and no borrowing, and money from a sale is usable the next business day (T+1).':'Margin account: brokers usually allow about 4× your equity during the day. The old $25,000 pattern day trader minimum was replaced by intraday margin rules from June 4, 2026, but brokers can phase in until October 2027, so check yours.'}</p></div>
+ <div class="tiles" id="m-tiles"></div>
+ <div class="sec"><h2>Expected profit a month</h2><small>Bar runs from a bad month (win rate 10 points lower) to the expected month.</small></div>
+ <div class="card chart" id="m-chart"></div>
+ <div class="sec"><h2>Strategy by strategy</h2></div>
+ <div class="tbl"><table id="m-tbl"></table></div>
+ <p style="margin-top:12px;font-size:14px" class="mut">How it works: expected per trade = win rate × win − loss rate × loss, after about 0.06% slippage per round trip on shares (2% of premium plus $2.60 fees on options). “Losing streak” is the longest run of losses you should expect in 100 trades at that win rate. These are teaching assumptions. Track your own numbers in the Journal; after 50 trades, trust yours instead.</p>`}
+function drawMoney(){const rows=ST.map((s,i)=>({s,i,m:model(s)})),buy=bp();
+ const best=rows.reduce((a,b)=>b.m.month>a.m.month?b:a);
+ const startOk=rows.filter(r=>S.acct>=r.s.start&&!(r.s.margin&&S.type==='cash')).length;
+ $('#m-tiles').innerHTML=`<div class="tile"><small>Risk per trade</small><b class="n">${money(S.acct*S.risk/100)}</b></div>
+  <div class="tile"><small>Buying power</small><b class="n">${money(buy)}</b></div>
+  <div class="tile"><small>Strategies you can start</small><b class="n">${startOk} of 10</b></div>
+  <div class="tile"><small>Highest expected month</small><b class="n">${smoney(best.m.month)}</b><small class="mut">${esc(best.s.name)}</small></div>`;
+ $('#m-tbl').innerHTML=`<thead><tr><th>Strategy</th><th>Risk</th><th>Start with</th><th>Comfortable</th><th>Position</th><th>Buying power used</th><th>Win rate</th><th>Win / loss</th><th>Per trade</th><th>Trades/mo</th><th>Per month</th><th>Month %</th><th>Bad month</th><th>Losing streak</th></tr></thead><tbody>
+ ${rows.map(({s,i,m})=>{const can=S.acct>=s.start&&!(s.margin&&S.type==='cash'),over=m.posVal>buy;
+  return`<tr><td><a href="#plays/${s.id}">${i+1}. ${esc(s.name)}</a></td><td>${s.risk}/5</td><td class="n ${can?'':'dn'}">${money(s.start)}</td><td class="n">${money(s.comfy)}</td><td class="n">${money(m.posVal)}</td>
+  <td class="n ${over?'dn':''}">${pct(m.posVal/S.acct,0)}${over?' ⚠':''}</td><td class="n">${pct(s.w,0)}</td><td class="n">${smoney(m.win)} / ${smoney(m.loss)}</td><td class="n">${smoney(m.ev)}</td><td class="n">${s.tpm}</td>
+  <td class="n"><b class="${m.month>=0?'up':'dn'}">${smoney(m.month)}</b></td><td class="n">${spct(m.month/S.acct)}</td><td class="n ${m.bad<0?'dn':''}">${smoney(m.bad)}</td><td class="n">${m.streak} (${money(-m.dd)})</td></tr>`}).join('')}</tbody>`;
+ const over=rows.filter(r=>r.m.posVal>buy);
+ if(over.length)$('#m-tbl').insertAdjacentHTML('afterend','');
+ /* range bar chart: one row per strategy, from bad month to expected month */
+ const W=Math.max(320,$('#m-chart').clientWidth-36),lab=Math.min(190,W*.42),rh=34,H=rows.length*rh+28;
+ const lo=Math.min(0,...rows.map(r=>r.m.bad)),hi=Math.max(1,...rows.map(r=>r.m.month));
+ const X=v=>lab+(v-lo)/(hi-lo)*(W-lab-60);
+ const ticks=niceTicks(lo,hi,4);
+ $('#m-chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Expected monthly profit by strategy; the table below has the same numbers">
+  ${ticks.map(t=>`<line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${H-22}" stroke="var(--line)" stroke-width="1" ${t===0?'':'stroke-dasharray="2 4"'}/><text x="${X(t)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="JetBrains Mono">${t<0?'−':''}$${Math.abs(t)>=1000?(Math.abs(t)/1000)+'k':Math.abs(t)}</text>`).join('')}
+  ${rows.map(({s,i,m},k)=>{const y=k*rh+6,a=X(Math.min(m.bad,m.month)),b=X(Math.max(m.bad,m.month));
+   return`<g data-i="${k}"><rect x="0" y="${y-4}" width="${W}" height="${rh}" fill="transparent"/>
+   <text x="0" y="${y+15}" font-size="13" fill="var(--ink)" font-family="Manrope" font-weight="600">${i+1}. ${esc(s.name.length>22&&lab<180?s.name.slice(0,20)+'…':s.name)}</text>
+   <rect x="${a}" y="${y+5}" width="${Math.max(2,b-a)}" height="14" rx="4" fill="var(--r${s.risk})"/>
+   <circle cx="${X(m.month)}" cy="${y+12}" r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>
+   <text x="${b+8}" y="${y+16}" font-size="12" fill="var(--ink)" font-family="JetBrains Mono">${smoney(m.month)}</text></g>`}).join('')}</svg><div class="tip" id="m-tip"></div>`;
+ const tip=$('#m-tip');$('#m-chart svg').querySelectorAll('g[data-i]').forEach(g=>{const r=rows[+g.dataset.i];
+  const show=e=>{const b=$('#m-chart').getBoundingClientRect();tip.innerHTML=`<b>${esc(r.s.name)}</b><br>Risk ${r.s.risk}/5 · ${r.s.tpm} trades<br>Expected ${smoney(r.m.month)} · Bad ${smoney(r.m.bad)}`;tip.style.left=clamp((e.clientX??b.left)-b.left+12,0,b.width-200)+'px';tip.style.top=((e.clientY??b.top)-b.top+12)+'px';tip.style.opacity=1};
+  g.addEventListener('pointermove',show);g.addEventListener('pointerleave',()=>tip.style.opacity=0)})}
+function niceTicks(a,b,n){const span=b-a||1,step0=span/n,mag=10**Math.floor(Math.log10(step0)),st=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=step0);const out=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)out.push(Math.round(v));return out}
+bind.money=()=>{drawMoney();
+ const upd=()=>{S.acct=clamp(num($('#m-acct').value),100,1e8);S.risk=clamp(num($('#m-risk').value),.1,5);save();$('#m-r').textContent=money(S.acct*S.risk/100);drawMoney()};
+ $('#m-acct').oninput=upd;$('#m-risk').oninput=upd;
+ document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{S.type=b.dataset.type;save();render()});
+ onresize=()=>route()==='money'&&drawMoney()};
+
+/* ---------------- coach ---------------- */
+const ROUTINE=[['Before the open',['Sleep, food, no rush. Skip the day if you are tired or upset','Check the news, futures and the economic calendar (CPI, Fed, jobs)','Pick 3–5 stocks in play and mark their levels','Write the plan: which strategy, entry, stop, target for each']],
+ ['At the open',['Watch the first 5–15 minutes before trading','Only take setups from your plan','Size every trade from the stop, never from a feeling']],
+ ['During the day',['Stop after hitting your daily loss limit','Stop after your maximum number of trades','No revenge trades after a loss: take a 15-minute walk']],
+ ['After the close',['Log every trade in the Journal, with screenshots','Mark whether you followed your plan','Write one thing to repeat and one to fix tomorrow']]];
+function todayTrades(){const d=etNow().date;return S.journal.filter(t=>t.date===d)}
+function pnl(t){const s=ST.find(z=>z.id===t.strat),mult=s?.options?100:1,dir=t.side==='short'?-1:1;
+ const p=(num(t.exit)-num(t.entry))*num(t.qty)*mult*dir,risk=Math.abs(num(t.entry)-num(t.stop))*num(t.qty)*mult;return{p,r:risk?p/risk:0}}
+function stage(){const tr=S.journal,low=tr.filter(t=>(ST.find(s=>s.id===t.strat)?.risk||1)<=2);
+ const stats=a=>{const n=a.length,w=a.filter(t=>pnl(t).p>0).length,R=a.reduce((s,t)=>s+pnl(t).r,0);return{n,wr:n?w/n:0,avgR:n?R/n:0,plan:n?a.filter(t=>t.plan).length/n:0}};
+ const all=stats(tr),l=stats(low);
+ const steps=[
+  {tag:'Stage 1',title:'Paper trade the low-risk three',body:'Strategies 1–3 on a simulator. Goal: 30 logged trades, plan followed 9 times in 10.',prog:Math.min(1,tr.length/30),done:tr.length>=30&&all.plan>=.9},
+  {tag:'Stage 2',title:'Go live, small',body:'Real money at 0.25–0.5% risk, still only strategies 1–3. Goal: 50 trades with a positive average R.',prog:Math.min(1,l.n/50),done:l.n>=50&&l.avgR>0},
+  {tag:'Stage 3',title:'Add the medium-risk three',body:'Add 4–6 one at a time, 20 paper trades each first. Risk up to 1%.',prog:Math.min(1,Math.max(0,tr.length-80)/60),done:tr.length>=140&&all.avgR>0},
+  {tag:'Stage 4',title:'High risk, only if earned',body:'Strategies 7–10 after 3 profitable months. Half size for the first 20 trades of each.',prog:0,done:false}];
+ const cur=steps.findIndex(s=>!s.done);return{steps,cur:cur<0?3:cur,all}}
+function vCoach(){const st=stage(),id=location.hash.split('/')[1],sel=ST.find(s=>s.id===id)||ST.find(s=>s.id===S.pick.strat)||ST[0];
+ const d=etNow().date,done=S.routine[d]||[];
+ return`<section class="hero"><div><h1>Coach</h1><p>Plan a trade and get a straight answer before you click buy. Then follow the routine and climb the ladder one stage at a time.</p></div>
+ <div class="row"><span class="mut" style="font-size:14px">Experience</span><div class="seg" role="group" aria-label="Experience">${[['new','New'],['some','Some'],['pro','Experienced']].map(([k,l])=>`<button data-exp="${k}" aria-pressed="${S.exp===k}">${l}</button>`).join('')}</div></div></section>
+ <div class="grid g2">
+  <div class="card"><h2>Plan a trade</h2><p class="mut" style="font-size:14px">Fill in the plan. The coach checks it against your rules and the strategy.</p>
+   <div class="form" id="cf">
+    <label class="f" style="grid-column:1/-1">Strategy<select id="c-strat">${ST.map((s,i)=>`<option value="${s.id}" ${s.id===sel.id?'selected':''}>${i+1}. ${esc(s.name)} (risk ${s.risk}/5)</option>`).join('')}</select></label>
+    <label class="f">Stock<input type="text" id="c-sym" list="c-syms" value="${esc(S.pick.sym||S.watch[0]?.sym||'')}" autocapitalize="characters" autocomplete="off"><datalist id="c-syms">${S.watch.map(w=>`<option value="${w.sym}">`).join('')}</datalist></label>
+    <div class="f">Direction<div class="seg" role="group" aria-label="Direction"><button data-side="long" aria-pressed="${(S.pick.side||'long')==='long'}">Long</button><button data-side="short" aria-pressed="${S.pick.side==='short'}">Short</button></div></div>
+    <label class="f"><span id="c-el">Entry</span><input type="number" id="c-entry" step=".01" inputmode="decimal" value="${S.pick.entry||''}"></label>
+    <label class="f">Stop<input type="number" id="c-stop" step=".01" inputmode="decimal" value="${S.pick.stop||''}"></label>
+    <label class="f">Target<input type="number" id="c-target" step=".01" inputmode="decimal" value="${S.pick.target||''}"></label>
+    <button type="button" class="btn ghost" id="c-fill">Fill from price</button>
+   </div></div>
+  <div class="card" id="c-out"></div>
+ </div>
+ <div class="sec"><h2>Your rules</h2></div>
+ <div class="card"><div class="form">
+  <label class="f">Account ($)<input type="number" id="r-acct" value="${S.acct}" inputmode="decimal"></label>
+  <label class="f">Risk per trade (%)<input type="number" id="r-risk" step=".1" value="${S.risk}" inputmode="decimal"></label>
+  <label class="f">Daily loss limit (%)<input type="number" id="r-day" step=".5" value="${S.maxDay}" inputmode="decimal"></label>
+  <label class="f">Max trades a day<input type="number" id="r-max" step="1" value="${S.maxTrades}" inputmode="numeric"></label>
+ </div></div>
+ <div class="sec"><h2>Your path, low risk to high</h2><small>${st.all.n} trades logged</small></div>
+ <div class="path">${st.steps.map((s,i)=>`<div class="step ${i===st.cur?'now':s.done?'done':''}"><div class="tag">${s.tag}${i===st.cur?' · you are here':s.done?' · done':''}</div><h3>${s.title}</h3><p style="font-size:14px;margin:0">${s.body}</p><div class="meter"><i style="width:${Math.round(s.prog*100)}%"></i></div></div>`).join('')}</div>
+ <div class="sec"><h2>Coaching from your journal</h2></div><div class="card" id="c-fb">${feedback()}</div>
+ <div class="sec"><h2>Today’s routine</h2><small>Resets each day</small></div>
+ <div class="grid routine" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${ROUTINE.map(([h,items],gi)=>`<div class="card"><h3>${h}</h3>${items.map((t,ii)=>{const k=gi+'.'+ii;return`<label><input type="checkbox" data-rt="${k}" ${done.includes(k)?'checked':''}><span>${esc(t)}</span></label>`}).join('')}</div>`).join('')}</div>`}
+function readPick(){const p=S.pick,n={strat:$('#c-strat').value,sym:sy($('#c-sym').value),entry:$('#c-entry').value,stop:$('#c-stop').value,target:$('#c-target').value};
+ if(Object.keys(n).some(k=>p[k]!==n[k])){Object.assign(p,n);save()}return p}
+function drawCheck(){const out=$('#c-out');if(!out)return;const p=readPick(),s=ST.find(z=>z.id===p.strat),side=p.side||'long',x=D[p.sym]?.x;
+ if(p.sym&&!D[p.sym])load(p.sym).then(()=>route()==='coach'&&drawCheck());
+ $('#c-el').textContent=s.options?'Entry (option premium)':'Entry';
+ const e=num(p.entry),st=num(p.stop),tg=num(p.target),mult=s.options?100:1,dir=side==='short'?-1:1;
+ const C=[];const add=(lvl,t)=>C.push([lvl,t]);
+ if(!e||!st){out.innerHTML=`<h2>Coach’s check</h2><p class="mut">Enter an entry and stop${x?`, or tap <b>Fill from price</b> to start from ${p.sym} at $${px(x.price)}`:''}.</p>`+windowLine(s);return}
+ const per=s.options?(e-st):(e-st)*dir;
+ if(per<=0){out.innerHTML=`<h2>Coach’s check</h2><div class="verdict no"><b>Fix</b><span>${s.options?'The stop premium must be below the entry premium.':side==='long'?'For a long, the stop goes below the entry.':'For a short, the stop goes above the entry.'}</span></div>`;return}
+ const R=S.acct*S.risk/100,qty=Math.floor(R/(per*mult)),posVal=qty*e*mult,riskD=qty*per*mult;
+ const rew=tg?(s.options?(tg-e):(tg-e)*dir):0,rr=rew>0?rew/per:0;
+ /* checks */
+ if(qty<1)add('no',`Your risk budget of ${money(R)} can’t buy even one ${s.options?'contract':'share'} with this stop. Use a tighter stop or a cheaper ${s.options?'contract':'stock'}.`);
+ else add('go',`Size: <b class="n">${qty} ${s.options?'contracts':'shares'}</b> risks <b class="n">${money(riskD)}</b> (${S.risk}% of your account).`);
+ if(!tg)add('wa','Set a target before you enter. No target means no plan for the win.');
+ else if(rr<=0)add('no','The target is on the wrong side of your entry.');
+ else{const need=Math.max(1.2,s.rr*.8);add(rr>=s.rr?'go':rr>=need?'wa':'no',`Reward to risk is <b class="n">${rr.toFixed(1)}R</b>. This strategy wants about ${s.rr}R${rr<need?'. Skip it or find a better entry.':'.'}`)}
+ if(!s.options&&x){const sp=per/e,dm=x.atr||.01;
+  if(sp<dm*.12)add('wa',`Stop is ${pct(sp,2)} away, very tight for a stock that moves ${pct(dm)} a day. Normal noise may stop you out.`);
+  else if(sp>dm*.9)add('wa',`Stop is ${pct(sp,2)} away, about a full day’s move. That’s wide for a day trade.`);
+  else add('go',`Stop distance ${pct(sp,2)} fits the stock’s normal move of ${pct(dm)} a day.`);
+  const su=s.scan(x),ok=su.filter(c=>c[1]).length;add(ok===su.length?'go':ok>=su.length-1?'wa':'wa',ok===su.length?`${p.sym} matches every scan condition for this strategy today.`:`${p.sym} misses: ${su.filter(c=>!c[1]).map(c=>c[0].toLowerCase()).join('; ')}. Confirm on the live chart.`)}
+ if(!s.options&&qty>=1){const b=bp();add(posVal>b?'no':posVal>S.acct&&S.type==='cash'?'no':'go',`Position ${money(posVal)} vs buying power ${money(b)}${posVal>b?'. Too big: cut the size.':'.'}`)}
+ if(side==='short'&&S.type==='cash')add('no','A cash account can’t short. You need a margin account and shares to borrow.');
+ if(side==='short'&&!s.options&&!s.margin)add('wa','This strategy is written for longs; only short the mirror image of the setup.');
+ const lim={new:[2,3],some:[3,4],pro:[5,5]}[S.exp];
+ if(s.risk>lim[1])add('no',`Risk ${s.risk}/5 is above your stage. Paper-trade this one first.`);else if(s.risk>lim[0])add('wa',`Risk ${s.risk}/5 is a stretch for your experience. Trade half size.`);
+ const tt=todayTrades(),dayP=tt.reduce((a,t)=>a+pnl(t).p,0);
+ if(dayP<=-S.acct*S.maxDay/100)add('no',`You’re down ${money(-dayP)} today, past your ${S.maxDay}% daily limit. Done for the day.`);
+ if(tt.length>=S.maxTrades)add('no',`That would be trade ${tt.length+1}; your limit is ${S.maxTrades} a day.`);
+ const v=C.some(c=>c[0]==='no')?'no':C.some(c=>c[0]==='wa')?'wa':'go';
+ out.innerHTML=`<h2>Coach’s check</h2><div class="verdict ${v}"><b>${{go:'Go',wa:'Careful',no:'Skip'}[v]}</b><span>${{go:'This plan follows your rules. Execute it exactly.',wa:'You can take it, but fix the yellow points or size down.',no:'Don’t take this trade as planned.'}[v]}</span></div>
+  <div class="tiles" style="margin-bottom:10px"><div class="tile"><small>Lose if stopped</small><b class="n dn">${money(-riskD)}</b></div><div class="tile"><small>Make at target</small><b class="n up">${rr>0?smoney(rew*qty*mult):'–'}</b></div></div>
+  <ul class="checks">${C.map(([l,t])=>`<li><span class="ic ${l}">${{go:'✓',wa:'!',no:'✗'}[l]}</span><span>${t}</span></li>`).join('')}${windowLine(s,true)}</ul>
+  ${qty>=1?`<div class="row" style="margin-top:12px"><button class="btn pri" id="c-log">Log it in the Journal</button><small>Fill in the exit after the trade.</small></div>`:''}`;
+ const lg=$('#c-log');if(lg)lg.onclick=()=>{S.journal.unshift({id:Date.now(),date:etNow().date,sym:p.sym,strat:s.id,side,entry:e,stop:st,target:tg,qty,exit:'',plan:true,note:''});save();toast('Logged. Add the exit in the Journal.');location.hash='journal'}}
+function windowLine(s,li){const t=etNow(),ses=session(),inW=ses.open&&t.min>=s.win[0]&&t.min<=s.win[1];
+ const txt=`Best time for this setup: ${hm(s.win[0])}–${hm(s.win[1])} ET. ${inW?'You’re in the window now.':'You’re outside it now.'}`;
+ return li?`<li><span class="ic ${inW?'go':'in'}">${inW?'✓':'i'}</span><span>${txt}</span></li>`:`<p class="mut" style="font-size:14px">${txt}</p>`}
+function feedback(){const tr=S.journal.filter(t=>num(t.exit));if(!tr.length)return`<p class="mut" style="margin:0">Log a few trades (with exits) and the coach will tell you what’s working, what isn’t, and what to do next.</p>`;
+ const out=[],by={};tr.forEach(t=>{(by[t.strat]=by[t.strat]||[]).push(t)});
+ const all=tr.map(pnl),wins=all.filter(v=>v.p>0),losses=all.filter(v=>v.p<=0);
+ const avgL=losses.length?losses.reduce((a,v)=>a+v.r,0)/losses.length:0,plan=tr.filter(t=>t.plan).length/tr.length;
+ if(plan<.8)out.push(['no',`You followed your plan on only ${pct(plan,0)} of trades. This is the first thing to fix: no plan, no trade.`]);
+ if(avgL<-1.15)out.push(['no',`Your average loss is ${(-avgL).toFixed(1)}R, bigger than 1R. You’re moving or ignoring stops. Use hard stop orders the moment you enter.`]);
+ for(const [k,a] of Object.entries(by)){const s=ST.find(z=>z.id===k);if(!s||a.length<8)continue;const ps=a.map(pnl),wr=ps.filter(v=>v.p>0).length/a.length,aR=ps.reduce((x,v)=>x+v.r,0)/a.length;
+  if(aR<0)out.push(['wa',`${s.name}: ${a.length} trades, ${pct(wr,0)} wins, ${aR.toFixed(2)}R average. Losing so far. Go back to paper on this one and re-read its Avoid list.`]);
+  else out.push(['go',`${s.name}: ${a.length} trades, ${pct(wr,0)} wins, +${aR.toFixed(2)}R average. This is working, keep the size steady.`])}
+ const sumR=all.reduce((a,v)=>a+v.r,0);
+ out.push([sumR>=0?'go':'wa',`Overall: ${tr.length} closed trades, ${pct(wins.length/tr.length,0)} winners, ${sumR>=0?'+':''}${sumR.toFixed(1)}R total (${smoney(all.reduce((a,v)=>a+v.p,0))}).`]);
+ return`<ul class="checks">${out.map(([l,t])=>`<li><span class="ic ${l}">${{go:'✓',wa:'!',no:'✗'}[l]}</span><span>${esc(t)}</span></li>`).join('')}</ul>`}
+bind.coach=()=>{const v=$('#view');
+ v.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>{S.exp=b.dataset.exp;save();render()});
+ v.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{S.pick.side=b.dataset.side;v.querySelectorAll('[data-side]').forEach(z=>z.setAttribute('aria-pressed',z===b));save();drawCheck()});
+ ['#c-strat','#c-sym','#c-entry','#c-stop','#c-target'].forEach(s=>$(s).addEventListener('input',drawCheck));
+ $('#c-fill').onclick=async()=>{const p=readPick(),s=ST.find(z=>z.id===p.strat);if(s.options){toast('Type the option premium from your broker');return}
+  const d=await load(p.sym);const x=d?.x;if(!x){toast('No price for '+(p.sym||'that stock'));return}
+  const dir=p.side==='short'?-1:1,e=x.price,a=x.atr||.01,risk=e*clamp(s.sd,a*.2,a*.6);
+  $('#c-entry').value=e.toFixed(2);$('#c-stop').value=(e-dir*risk).toFixed(2);$('#c-target').value=(e+dir*risk*s.rr).toFixed(2);drawCheck()};
+ const rule=()=>{S.acct=clamp(num($('#r-acct').value),100,1e8);S.risk=clamp(num($('#r-risk').value),.1,5);S.maxDay=clamp(num($('#r-day').value),.5,20);S.maxTrades=clamp(Math.round(num($('#r-max').value)),1,50);save();drawCheck()};
+ ['#r-acct','#r-risk','#r-day','#r-max'].forEach(s=>$(s).addEventListener('input',rule));
+ v.querySelectorAll('[data-rt]').forEach(c=>c.onchange=()=>{const d=etNow().date;const set=new Set(S.routine[d]||[]);c.checked?set.add(c.dataset.rt):set.delete(c.dataset.rt);S.routine={[d]:[...set]};save()});
+ drawCheck()};
+
+/* ---------------- journal ---------------- */
+function vJournal(){const tr=S.journal,closed=tr.filter(t=>num(t.exit)),ps=closed.map(pnl),tot=ps.reduce((a,v)=>a+v.p,0),w=ps.filter(v=>v.p>0).length;
+ const by=ST.map((s,i)=>{const a=closed.filter(t=>t.strat===s.id),p=a.map(pnl);return{s,i,n:a.length,w:p.filter(v=>v.p>0).length,p:p.reduce((x,v)=>x+v.p,0),r:p.reduce((x,v)=>x+v.r,0)}}).filter(v=>v.n);
+ return`<section class="hero"><div><h1>Journal</h1><p>Every trade, win or lose. The coach reads this to tell you which strategies are really working for you.</p></div><button class="btn pri" id="j-new">Add a trade</button></section>
+ <div class="tiles"><div class="tile"><small>Closed trades</small><b class="n">${closed.length}</b></div><div class="tile"><small>Win rate</small><b class="n">${closed.length?pct(w/closed.length,0):'–'}</b></div><div class="tile"><small>Total P&amp;L</small><b class="n ${tot>=0?'up':'dn'}">${closed.length?smoney(tot):'–'}</b></div><div class="tile"><small>Average R</small><b class="n">${closed.length?(ps.reduce((a,v)=>a+v.r,0)/closed.length).toFixed(2)+'R':'–'}</b></div></div>
+ ${by.length?`<div class="sec"><h2>By strategy</h2></div><div class="tbl"><table><thead><tr><th>Strategy</th><th>Trades</th><th>Win rate</th><th>Assumed</th><th>Total R</th><th>P&amp;L</th></tr></thead><tbody>${by.map(v=>`<tr><td>${v.i+1}. ${esc(v.s.name)}</td><td class="n">${v.n}</td><td class="n">${pct(v.w/v.n,0)}</td><td class="n">${pct(v.s.w,0)}</td><td class="n">${v.r.toFixed(1)}R</td><td class="n ${v.p>=0?'up':'dn'}">${smoney(v.p)}</td></tr>`).join('')}</tbody></table></div>`:''}
+ <div class="sec"><h2>Trades</h2><small>Tap a field to edit it</small></div>
+ ${tr.length?`<div class="tbl"><table><thead><tr><th>Stock</th><th>Date</th><th style="text-align:left">Strategy</th><th>Side</th><th>Qty</th><th>Entry</th><th>Stop</th><th>Exit</th><th>P&amp;L</th><th>R</th><th>Plan?</th><th></th></tr></thead><tbody>
+ ${tr.map(t=>{const v=pnl(t),cl=num(t.exit);return`<tr data-id="${t.id}"><td><input type="text" data-k="sym" value="${esc(t.sym)}" style="width:80px;font-weight:700" aria-label="Stock"></td><td><input type="date" data-k="date" style="min-width:150px" value="${esc(t.date)}" aria-label="Date"></td>
+  <td style="text-align:left"><select data-k="strat" aria-label="Strategy" style="min-width:210px">${ST.map((s,i)=>`<option value="${s.id}" ${s.id===t.strat?'selected':''}>${i+1}. ${esc(s.name)}</option>`).join('')}</select></td>
+  <td><select data-k="side" aria-label="Side" style="min-width:96px"><option ${t.side==='long'?'selected':''}>long</option><option ${t.side==='short'?'selected':''}>short</option></select></td>
+  ${['qty','entry','stop','exit'].map(k=>`<td><input type="number" step="any" data-k="${k}" value="${esc(t[k])}" style="width:92px" inputmode="decimal" aria-label="${k}"></td>`).join('')}
+  <td class="n ${cl?(v.p>=0?'up':'dn'):''}">${cl?smoney(v.p):'open'}</td><td class="n">${cl?v.r.toFixed(2):''}</td>
+  <td><input type="checkbox" data-k="plan" ${t.plan?'checked':''} aria-label="Followed plan" style="width:20px;height:20px;accent-color:var(--teal)"></td><td><button class="x" data-jdel="${t.id}" aria-label="Delete trade">×</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No trades yet. Plan one on the Coach tab, or add one here.</div>'}
+ <div class="row" style="margin-top:14px"><button class="btn ghost sm" id="j-exp">Export CSV</button></div>`}
+bind.journal=()=>{
+ $('#j-new').onclick=()=>{S.journal.unshift({id:Date.now(),date:etNow().date,sym:S.watch[0]?.sym||'',strat:'vwap',side:'long',qty:'',entry:'',stop:'',target:'',exit:'',plan:true,note:''});save();render()};
+ $('#view').addEventListener('change',e=>{const el=e.target.closest('[data-k]');if(!el)return;const t=S.journal.find(z=>String(z.id)===el.closest('tr').dataset.id);if(!t)return;
+  const k=el.dataset.k;t[k]=k==='plan'?el.checked:k==='sym'?sy(el.value):el.value;save();render()});
+ $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-jdel]');if(b){S.journal=S.journal.filter(t=>String(t.id)!==b.dataset.jdel);save();render()}});
+ $('#j-exp').onclick=()=>{const rows=[['date','symbol','strategy','side','qty','entry','stop','exit','pnl','R','followed_plan']].concat(S.journal.map(t=>{const v=pnl(t);return[t.date,t.sym,ST.find(s=>s.id===t.strat)?.name,t.side,t.qty,t.entry,t.stop,t.exit,num(t.exit)?v.p.toFixed(2):'',num(t.exit)?v.r.toFixed(2):'',t.plan?'yes':'no']}));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'}));a.download='daybreak-journal.csv';a.click()}};
+
+/* ---------------- start ---------------- */
+tick();setInterval(tick,30000);
+setInterval(()=>{if(session().open&&!document.hidden&&['watch','find'].includes(route())){Object.keys(D).forEach(k=>D[k].t=0);refresh(route())}},5*6e4);
+drawGh();render();cloudPull();loadIndex().then(()=>route()==='watch'&&render());
+</script>
+</body>
+</html>
